@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGIS 403 Lab 4. Exploratory Data Analysis</title>
+<style>
+:root {
+  --blue: #13294b;
+  --orange: #ff5f05;
+  --hilite: #ffe1cf;
+  --text: #222;
+  --muted: #555;
+  --rule: #c9c9c9;
+  --code-bg: #f6f6f3;
+  --ok: #1e6b35;
+  --bad: #9c2a14;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible,
+input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.kernelbar {
+  position: sticky; top: 0; z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.kernelbar .inner {
+  max-width: 52rem; margin: 0 auto; padding: .45rem 1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center;
+}
+.kernelbar .spacer { flex: 1; }
+.kernelbar .state { font-family: Consolas, Menlo, monospace; font-size: .85rem; }
+#kernel-state.busy { color: #8a4b00; }
+#kernel-state.err { color: var(--bad); }
+#vars-out {
+  max-width: 52rem; margin: 0 auto; padding: 0 1rem .5rem;
+  font-family: Consolas, Menlo, monospace; font-size: .85rem; white-space: pre-wrap;
+  max-height: 9rem; overflow: auto;
+}
+
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--blue); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: .2rem 0 .6rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; }
+h2 span { background: var(--hilite); padding: .1rem .45rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.course { margin: 0; color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.head-rule { border: 0; border-top: 3px solid var(--orange); width: 5rem; margin: 1rem 0 1.2rem; }
+
+p { margin: .7rem 0; }
+ul, ol { margin: .6rem 0; padding-left: 1.5rem; }
+li { margin: .25rem 0; }
+code, .mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .92em; }
+p code, li code, td code { background: #eeeeea; padding: 0 .25rem; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0 0; }
+
+table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .97rem; }
+th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #efefef; font-weight: 600; }
+
+dl.vocab { margin: .6rem 0; }
+dl.vocab dt { font-weight: 700; margin-top: .55rem; }
+dl.vocab dd { margin: 0 0 0 1.2rem; }
+
+.note { color: var(--muted); font-size: .95rem; border-left: 2px solid var(--rule); padding-left: .8rem; }
+
+/* notebook-style cells */
+.cell { margin: 1.2rem 0; }
+.cell .row { display: grid; grid-template-columns: 4.6rem 1fr; gap: .5rem; }
+.gutter { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); padding-top: .55rem; text-align: right; }
+.cell textarea {
+  display: block; width: 100%;
+  font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
+  color: #1b1b1b; background: var(--code-bg);
+  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
+}
+.cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+button {
+  font: inherit; font-size: .88rem; cursor: pointer;
+  border: 1px solid var(--blue); background: #fff; color: var(--blue);
+  padding: .2rem .7rem; border-radius: 2px;
+}
+button.run { background: var(--blue); color: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.out {
+  margin: .35rem 0 0; padding: .4rem .7rem; min-height: 1.9rem;
+  font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: 4px solid transparent; background: #fff;
+}
+.out.empty { color: var(--muted); font-family: inherit; font-style: italic; }
+.out.err { color: var(--bad); border-left-color: var(--bad); }
+.checkout {
+  margin: .4rem 0 0 5.1rem; padding: .4rem .7rem; font-size: .93rem;
+  border-left: 4px solid var(--orange); background: #fff8f3; white-space: pre-wrap;
+}
+.checkout:empty { display: none; }
+
+.own { margin: 1.8rem 0; padding-left: 1rem; border-left: 4px solid var(--orange); }
+.own > h3 { margin-top: 0; font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6rem .8rem; overflow: auto; font-size: .88rem; }
+
+.widget { margin: 1rem 0; }
+.widget select { font: inherit; padding: .15rem .3rem; }
+.fb { font-size: .93rem; margin-top: .25rem; }
+.fb.good { color: var(--ok); }
+.fb.bad { color: var(--bad); }
+td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
+td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
+.widget[data-kind="audit"] td:last-child { width: 50%; }
+.widget[data-kind="audit"] td.codeline { font-size: .82rem; }
+.summary-line { margin-top: .6rem; font-weight: 600; }
+blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
+
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 600px) {
+  .cell .row { grid-template-columns: 1fr; }
+  .gutter { text-align: left; padding-top: 0; }
+  .cell .buttons, .checkout { margin-left: 0; }
+}
+@media print {
+  .kernelbar, .cell .buttons { display: none; }
+  details { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="kernelbar" role="region" aria-label="Kernel controls">
+  <div class="inner">
+    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Cells run: <span class="state" id="run-count">0</span></span>
+    <span class="spacer"></span>
+    <button type="button" id="btn-vars">Show variables</button>
+    <button type="button" id="btn-restart">Restart kernel</button>
+  </div>
+  <pre id="vars-out" hidden></pre>
+</div>
+
+<main>
+<p class="course">GGIS 403 &middot; Module 4</p>
+<h1>Lab 4. Exploratory Data Analysis</h1>
+<hr class="head-rule">
+<p>Before you test an idea, you should know what the data look like. This lab is the interactive companion to your written overview. You will summarize a small table the way an analyst does before any modeling: count what is missing, measure the center and spread, look for outliers, relate two variables, and see how classification choices change a map. Plan for two to three hours.</p>
+<p>The data are invented: twenty census tracts in an imaginary county, with a population, a poverty rate, and a median income for each. In Assignment 4 you will do this work on real American Community Survey tables. Here the table is small enough that you can see every row. The cells share one kernel, so run them in order. Some later cells reuse functions from earlier ones. If you restart the kernel, run those earlier cells again.</p>
+<p class="note">Your edits are not saved. If you reload the page, every cell returns to its starting code. Nothing you type leaves your browser. The first run downloads Python and needs an internet connection. To move out of a code box with the keyboard, press Esc and then Tab.</p>
+<p>Last week you made layers line up and joined tables on clean keys. This week you look at what is inside the table you built, before any spatial analysis begins.</p>
+
+<h2><span>Learning Objectives</span></h2>
+<p>By the end of this week you will be able to:</p>
+<ol>
+  <li>Summarize a dataset with descriptive statistics and plots that show its distribution, outliers, and missing values. <em>(CLO 3)</em></li>
+  <li>Explain how classification choices change what a choropleth map appears to show. <em>(CLO 3, CLO 8)</em></li>
+  <li>Write a statement of what a dataset can and cannot support. <em>(CLO 3, CLO 1)</em></li>
+  <li>Identify the patterns in a dataset that call for a closer look before any spatial analysis. <em>(CLO 3)</em></li>
+</ol>
+
+<table>
+  <thead><tr><th>Objective</th><th>Where you will practice it</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Sections 1, 2 and 3</td></tr>
+    <tr><td>2</td><td>Section 5</td></tr>
+    <tr><td>3</td><td>Sections 4 and 6</td></tr>
+    <tr><td>4</td><td>Sections 3 and 6</td></tr>
+  </tbody>
+</table>
+
+<h2><span>New Vocabulary</span></h2>
+<dl class="vocab">
+  <dt>exploratory data analysis</dt><dd>examining a dataset with summaries and graphics to learn its structure before testing hypotheses</dd>
+  <dt>distribution</dt><dd>the pattern of how often each value of a variable occurs</dd>
+  <dt>central tendency</dt><dd>a typical value of a variable, usually measured by the mean or the median</dd>
+  <dt>standard deviation</dt><dd>a measure of how far values typically fall from the mean</dd>
+  <dt>outlier</dt><dd>a value far from the rest that may be an error or a real extreme</dd>
+  <dt>skewness</dt><dd>the asymmetry of a distribution</dd>
+  <dt>histogram</dt><dd>a bar plot of how many values fall into each interval</dd>
+  <dt>correlation</dt><dd>a measure of how strongly two variables vary together, which does not show cause</dd>
+  <dt>missing data</dt><dd>observations with no recorded value, whose pattern can carry meaning</dd>
+  <dt>choropleth map</dt><dd>a map that shades areas by the value of a variable</dd>
+</dl>
+
+<h2><span>1. Start with what is there, and what is not</span></h2>
+<p><strong>Exploratory data analysis</strong> means looking at a dataset with summaries and graphics to learn its structure before you test any idea about it. The first look is a simple one: how many rows, which columns, and which entries are <strong>missing data</strong>. Missing entries are not just a nuisance. Where they fall can tell you something about how the data were made.</p>
+<div class="cell" data-id="c1">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="14" aria-label="Python code, cell c1">
+raw = [
+    ("T01", 4200,  8.1, 78500), ("T02", 3900,  6.4, 84200), ("T03", 5100, 11.8, 66100),
+    ("T04", 3300, 15.2, 58900), ("T05", 4700,  9.9, 71300), ("T06", 2800, 22.4, 47100),
+    ("T07", 6100, 31.5, 38800), ("T08", 3600, 18.7, 52600), ("T09", 5400, 12.3, 63400),
+    ("T10", 4100, 27.9, 41200), ("T11", 2500, 35.2, 33900), ("T12", 3100, 14.6, 60100),
+    ("T13", 9800, 71.3, 18200), ("T14",  410, 19.5,  None), ("T15", 4400,  5.2, 91800),
+    ("T16", 3800, 16.9, 55400), ("T17",  480, 24.8,  None), ("T18", 5200, 10.7, 69700),
+    ("T19", 2900, 20.1, 49800), ("T20", 3500, 13.4, 61900),
+]
+tracts = [{"id": i, "pop": p, "poverty": pov, "income": inc} for i, p, pov, inc in raw]
+
+print("Tracts:", len(tracts))
+print("First row:", tracts[0])
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>count_missing</code> so it returns how many rows have <code>None</code> in a given field.</p>
+<div class="cell" data-id="c1b" data-check="chk-c1b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="11" aria-label="Python code, cell c1b">
+def count_missing(rows, field):
+    """Return how many rows have None in the given field."""
+    count = 0
+    for row in rows:
+        # TODO: add 1 to count when row[field] is None
+        pass
+    return count
+
+print("Missing income:", count_missing(tracts, "income"))
+print("Missing poverty:", count_missing(tracts, "poverty"))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use <code>if row[field] is None:</code> and then <code>count += 1</code> on the next, indented line. Test for missing with <code>is None</code>, not with <code>== 0</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c1b">def count_missing(rows, field):
+    """Return how many rows have None in the given field."""
+    count = 0
+    for row in rows:
+        if row[field] is None:
+            count += 1
+    return count
+
+print("Missing income:", count_missing(tracts, "income"))
+print("Missing poverty:", count_missing(tracts, "poverty"))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c1b">
+t = [{"a": 1, "b": None}, {"a": None, "b": None}, {"a": 3, "b": 4}]
+tests = [("a", 1), ("b", 2), ("c_absent", None)]
+for field, expected in tests[:2]:
+    try:
+        got = count_missing(t, field)
+    except Exception as e:
+        print("fix: the function raised an error: " + str(e))
+        continue
+    if got == expected:
+        print("ok: field " + repr(field) + " has " + str(expected) + " missing.")
+    else:
+        print("fix: field " + repr(field) + " should give " + str(expected) + " but gave " + repr(got) + ".")
+</script>
+
+<p>Now ask where the gaps fall. The cell below compares the population of the tracts with a missing income to the typical tract.</p>
+<div class="cell" data-id="c1c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="6" aria-label="Python code, cell c1c">
+import statistics
+
+missing_pops = [t["pop"] for t in tracts if t["income"] is None]
+print("Population of tracts missing income:", missing_pops)
+print("Median population of all tracts:", statistics.median(t["pop"] for t in tracts))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>Both tracts with no income figure are tiny. That is a pattern, not an accident. Survey-based income estimates are often withheld or unreliable where few people were sampled. Any summary of income will quietly leave out the smallest places.</p>
+
+<h2><span>2. The center and the spread of one variable</span></h2>
+<p><strong>Central tendency</strong> is a typical value, usually the mean (the sum divided by the count) or the median (the middle value when sorted). The <strong>standard deviation</strong> measures how far values typically fall from the mean. A <strong>distribution</strong> is the pattern of how often each value occurs, and <strong>skewness</strong> is its asymmetry. When a distribution has a long tail on the high side, the mean is pulled toward the tail and the median is not. The size of the gap between them is a quick sign of skew.</p>
+<div class="cell" data-id="c2">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="17" aria-label="Python code, cell c2">
+import statistics
+
+poverty = [t["poverty"] for t in tracts]
+
+mean = statistics.mean(poverty)
+median = statistics.median(poverty)
+stdev = statistics.stdev(poverty)
+
+print(f"Mean:   {mean:.1f}")
+print(f"Median: {median:.1f}")
+print(f"Stdev:  {stdev:.1f}")
+
+# Skewness: the average cube of the standardized values (positive means a long upper tail)
+sd = statistics.pstdev(poverty)
+skew = sum(((x - mean) / sd) ** 3 for x in poverty) / len(poverty)
+print(f"Skewness: {skew:.2f}")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Real columns contain missing values. Finish <code>summarize</code> so it ignores <code>None</code> and returns a dictionary with the count, mean, median, and standard deviation, each rounded to two decimals except the count.</p>
+<div class="cell" data-id="c2b" data-check="chk-c2b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="10" aria-label="Python code, cell c2b">
+def summarize(values):
+    """Summarize the non-missing values: count, mean, median, standard deviation."""
+    clean = [v for v in values if v is not None]
+    # TODO: return a dictionary with keys "n", "mean", "median", "stdev",
+    # rounding mean, median and stdev to two decimals
+    return {}
+
+income = [t["income"] for t in tracts]
+print(summarize(income))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Build the dictionary from <code>clean</code>, not <code>values</code>: <code>{"n": len(clean), "mean": round(statistics.mean(clean), 2), ...}</code>. The <code>statistics</code> module was imported in the earlier cell.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c2b">import statistics
+
+def summarize(values):
+    """Summarize the non-missing values: count, mean, median, standard deviation."""
+    clean = [v for v in values if v is not None]
+    return {
+        "n": len(clean),
+        "mean": round(statistics.mean(clean), 2),
+        "median": round(statistics.median(clean), 2),
+        "stdev": round(statistics.stdev(clean), 2),
+    }
+
+income = [t["income"] for t in tracts]
+print(summarize(income))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c2b">
+try:
+    got = summarize([1, 2, 3, None, 4])
+    want = {"n": 4, "mean": 2.5, "median": 2.5, "stdev": 1.29}
+    if got == want:
+        print("ok: [1, 2, 3, None, 4] summarized correctly.")
+    else:
+        print("fix: expected " + repr(want) + " but got " + repr(got) + ".")
+    got2 = summarize([10, None, None, 30, 20])
+    if got2.get("n") == 3 and got2.get("median") == 20:
+        print("ok: missing values are ignored.")
+    else:
+        print("fix: with three real values the count should be 3 and the median 20. Got " + repr(got2) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<p>For your written overview, say in two sentences what the gap between the mean and the median of the poverty rates tells you, and which of the two you would report as the typical tract.</p>
+
+<h2><span>3. Plot the distribution and look for outliers</span></h2>
+<p>A <strong>histogram</strong> shows how many values fall into each interval. Numbers alone can hide a lone value far from the rest, and a plot shows it at once. An <strong>outlier</strong> is such a value. It may be an error, or it may be a real extreme that matters. You cannot tell which from the number. You have to ask about the place and the way the data were made.</p>
+<div class="cell" data-id="c3">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="11" aria-label="Python code, cell c3">
+def histogram(values, width):
+    """Print a text histogram with bins of the given width."""
+    clean = [v for v in values if v is not None]
+    top = int(max(clean) // width) + 1
+    for i in range(top):
+        low, high = i * width, (i + 1) * width
+        count = sum(1 for v in clean if low &lt;= v &lt; high)
+        print(f"{low:&gt;3}-{high:&lt;3} {'#' * count} {count if count else ''}")
+
+histogram(poverty, 10)
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>One tract sits alone in the 70s while most fall below 40. A rule of thumb flags values more than 1.5 interquartile ranges beyond the quartiles. The interquartile range (IQR) is the distance between the first and third quartiles, which are the 25th and 75th percentiles.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>iqr_outliers</code>. It receives a list of numbers and returns the sorted values that lie below the lower fence or above the upper fence. The quartiles are calculated for you.</p>
+<div class="cell" data-id="c3b" data-check="chk-c3b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="11" aria-label="Python code, cell c3b">
+def iqr_outliers(values):
+    """Return the values beyond 1.5 IQRs from the quartiles, sorted."""
+    q1, q2, q3 = statistics.quantiles(values, n=4)
+    iqr = q3 - q1
+    lower = q1 - 1.5 * iqr
+    upper = q3 + 1.5 * iqr
+    # TODO: return the sorted values below lower or above upper
+    return []
+
+print(iqr_outliers(poverty))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use a list comprehension with an <code>or</code>: <code>[v for v in values if v &lt; lower or v &gt; upper]</code>, then wrap it in <code>sorted()</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c3b">def iqr_outliers(values):
+    """Return the values beyond 1.5 IQRs from the quartiles, sorted."""
+    q1, q2, q3 = statistics.quantiles(values, n=4)
+    iqr = q3 - q1
+    lower = q1 - 1.5 * iqr
+    upper = q3 + 1.5 * iqr
+    return sorted(v for v in values if v &lt; lower or v &gt; upper)
+
+print(iqr_outliers(poverty))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c3b">
+tests = [
+    ([10, 11, 12, 13, 14, 15, 16, 17, 18, 60], [60]),
+    ([5, 6, 7, 8, 9], []),
+    ([1, 50, 52, 53, 54, 55, 56, 57, 58, 120], [1, 120]),
+]
+for vals, expected in tests:
+    try:
+        got = iqr_outliers(vals)
+    except Exception as e:
+        print("fix: the function raised an error: " + str(e))
+        continue
+    if got == expected:
+        print("ok: " + repr(expected) + " found.")
+    else:
+        print("fix: expected " + repr(expected) + " but got " + repr(got) + ".")
+</script>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>An outlier is a question, not a verdict. For each unusual value, choose what it most likely is.</p>
+<div class="widget" data-kind="selects" data-label="values">
+  <table>
+    <thead><tr><th>Unusual value</th><th>Most likely</th></tr></thead>
+    <tbody>
+      <tr data-answer="error" data-why="A rate below zero is impossible, so the entry is almost certainly an error in the data or in how it was read."><td>A tract poverty rate of -4.2 percent</td><td><select aria-label="values 1"><option value="">Choose</option><option value="error">A data error</option><option value="extreme">A real extreme</option><option value="code">A missing-data code</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="extreme" data-why="A real extreme. Students often report very low incomes, so the number is true but unusual. Keep it, and say why it differs."><td>A tract at 71 percent poverty that contains a large student residence hall</td><td><select aria-label="values 2"><option value="">Choose</option><option value="error">A data error</option><option value="extreme">A real extreme</option><option value="code">A missing-data code</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="code" data-why="Values like 999999 are often placeholders for &quot;no data&quot;. Treat it as missing, not as a very rich tract."><td>A median income of 999999 in one tract, when every other tract falls between 18,000 and 92,000</td><td><select aria-label="values 3"><option value="">Choose</option><option value="error">A data error</option><option value="extreme">A real extreme</option><option value="code">A missing-data code</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="extreme" data-why="It could be a real large tract. Check the source before deciding, and see whether it is the same tract as another outlier."><td>A tract population of 9,800 when most tracts hold between 2,500 and 6,000</td><td><select aria-label="values 4"><option value="">Choose</option><option value="error">A data error</option><option value="extreme">A real extreme</option><option value="code">A missing-data code</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>4. Relating two variables</span></h2>
+<p><strong>Correlation</strong> measures how strongly two variables vary together, on a scale from -1 to 1. A value near -1 means one tends to be high where the other is low. It does not show cause. It also describes the units you measured. Tract averages say how tracts differ from one another, and they cannot say how the people inside them differ.</p>
+<p>Correlation needs matching pairs. If a row is missing either value, that row has to leave the calculation as a pair, or the lists will no longer line up.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>paired</code> so it returns two lists that keep only the positions where both values are present.</p>
+<div class="cell" data-id="c4b" data-check="chk-c4b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="13" aria-label="Python code, cell c4b">
+def paired(xs, ys):
+    """Return (xs, ys) keeping only positions where neither value is None."""
+    keep_x = []
+    keep_y = []
+    for x, y in zip(xs, ys):
+        # TODO: when both x and y are not None, add x to keep_x and y to keep_y
+        pass
+    return keep_x, keep_y
+
+pov, inc = paired([t["poverty"] for t in tracts], [t["income"] for t in tracts])
+print("Pairs kept:", len(pov))
+print("Correlation:", round(statistics.correlation(pov, inc), 2))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Test <code>if x is not None and y is not None:</code>, then append to both lists inside that block.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c4b">def paired(xs, ys):
+    """Return (xs, ys) keeping only positions where neither value is None."""
+    keep_x = []
+    keep_y = []
+    for x, y in zip(xs, ys):
+        if x is not None and y is not None:
+            keep_x.append(x)
+            keep_y.append(y)
+    return keep_x, keep_y
+
+pov, inc = paired([t["poverty"] for t in tracts], [t["income"] for t in tracts])
+print("Pairs kept:", len(pov))
+print("Correlation:", round(statistics.correlation(pov, inc), 2))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c4b">
+try:
+    a, b = paired([1, None, 3, 4], [10, 20, None, 40])
+    if a == [1, 4] and b == [10, 40]:
+        print("ok: only complete pairs are kept.")
+    else:
+        print("fix: expected ([1, 4], [10, 40]) but got " + repr((a, b)) + ".")
+    c, d = paired([1, 2], [3, 4])
+    if c == [1, 2] and d == [3, 4]:
+        print("ok: complete data pass through unchanged.")
+    else:
+        print("fix: complete data should pass through unchanged.")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>For each statement, decide whether the tract correlation supports it.</p>
+<div class="widget" data-kind="selects" data-label="statements">
+  <table>
+    <thead><tr><th>Statement</th><th>Supported by the correlation?</th></tr></thead>
+    <tbody>
+      <tr data-answer="yes" data-why="This is what the correlation describes, across these tracts."><td>Tracts with higher poverty rates tend to have lower median incomes.</td><td><select aria-label="statements 1"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="Correlation does not show cause. Both measure related conditions of the same households, and neither is shown to produce the other."><td>Poverty causes low incomes in these tracts.</td><td><select aria-label="statements 2"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="Tract averages cannot say how households inside a tract compare. Reading a group pattern as an individual one is the ecological fallacy."><td>Poor households in these tracts earn less than their non-poor neighbors.</td><td><select aria-label="statements 3"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="yes" data-why="A correlation near -0.9 is strong. It describes only the 18 tracts that have both values."><td>The relationship is strong across the 18 tracts that have both values.</td><td><select aria-label="statements 4"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>5. Classification changes what a map shows</span></h2>
+<p>A <strong>choropleth map</strong> shades areas by the value of a variable. Almost always the values are grouped into classes first, and the rule for grouping decides what the reader sees. <em>Equal interval</em> splits the range into classes of equal width. <em>Quantile</em> puts about the same number of areas in each class. <em>Natural breaks</em> looks for gaps in the data. The same numbers can produce quite different maps.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish two functions. <code>equal_interval_breaks</code> returns the upper boundaries that split the range of the values into <code>k</code> classes of equal width, which means <code>k - 1</code> boundaries. <code>classify</code> returns a value's class number, counting from 1.</p>
+<div class="cell" data-id="c5b" data-check="chk-c5b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="16" aria-label="Python code, cell c5b">
+def equal_interval_breaks(values, k):
+    """Return the k - 1 boundaries that split the range into k equal widths."""
+    low, high = min(values), max(values)
+    width = (high - low) / k
+    # TODO: return a list of k - 1 numbers: low + width, low + 2 * width, ...
+    return []
+
+def classify(value, breaks):
+    """Return the class number (1 to k) of a value."""
+    number = 1
+    # TODO: add 1 to number for every break that value is at or above
+    return number
+
+print(equal_interval_breaks([0, 100], 4))
+print(classify(30, [25, 50, 75]))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>For the breaks, use <code>[low + width * i for i in range(1, k)]</code>. For <code>classify</code>, loop over <code>breaks</code> and add 1 whenever <code>value &gt;= b</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5b">def equal_interval_breaks(values, k):
+    """Return the k - 1 boundaries that split the range into k equal widths."""
+    low, high = min(values), max(values)
+    width = (high - low) / k
+    return [low + width * i for i in range(1, k)]
+
+def classify(value, breaks):
+    """Return the class number (1 to k) of a value."""
+    number = 1
+    for b in breaks:
+        if value &gt;= b:
+            number += 1
+    return number
+
+print(equal_interval_breaks([0, 100], 4))
+print(classify(30, [25, 50, 75]))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5b">
+def close(a, b):
+    return len(a) == len(b) and all(abs(x - y) < 1e-9 for x, y in zip(a, b))
+try:
+    b = equal_interval_breaks([0, 100], 4)
+    print("ok: breaks for 0 to 100 in 4 classes." if close(b, [25, 50, 75]) else "fix: expected [25, 50, 75] but got " + repr(b) + ".")
+    b2 = equal_interval_breaks([10, 20, 40], 3)
+    print("ok: breaks for 10 to 40 in 3 classes." if close(b2, [20, 30]) else "fix: expected [20, 30] but got " + repr(b2) + ".")
+    tests = [(0, 1), (24.9, 1), (25, 2), (30, 2), (75, 4), (99, 4)]
+    wrong = [(v, c, classify(v, [25, 50, 75])) for v, c in tests if classify(v, [25, 50, 75]) != c]
+    if not wrong:
+        print("ok: classify puts every test value in the right class.")
+    else:
+        print("fix: value " + str(wrong[0][0]) + " should be class " + str(wrong[0][1]) + " but gave " + str(wrong[0][2]) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>Now apply both rules to the twenty tracts. The tracts are laid out as a grid of four rows and five columns, standing in for a map, and each digit is a class from 1 (lowest) to 4 (highest). This cell uses your two functions, so run the exercise above first.</p>
+<div class="cell" data-id="c5c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="15" aria-label="Python code, cell c5c">
+eq_breaks = equal_interval_breaks(poverty, 4)
+q_breaks = statistics.quantiles(poverty, n=4)
+
+def show(breaks):
+    classes = [classify(v, breaks) for v in poverty]
+    for r in range(4):
+        print("  ".join(str(c) for c in classes[r * 5:(r + 1) * 5]))
+    print("Tracts per class:", [classes.count(k) for k in (1, 2, 3, 4)])
+
+print("Equal interval, breaks", [round(b, 1) for b in eq_breaks])
+show(eq_breaks)
+print()
+print("Quantile, breaks", [round(b, 1) for b in q_breaks])
+show(q_breaks)
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>Under equal interval, fourteen of the twenty tracts fall in class 1 and no tract falls in class 3, because one extreme tract stretches the range. Under quantile, the classes are balanced, but tracts at 15.2 and 16.9 percent land in different classes, while tracts at 24.8 and 71.3 percent share one. Neither map is wrong. Each makes a different claim.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Match each description to a classification method.</p>
+<div class="widget" data-kind="selects" data-label="descriptions">
+  <table>
+    <thead><tr><th>Description</th><th>Method</th></tr></thead>
+    <tbody>
+      <tr data-answer="equal" data-why="Equal interval gives every class the same width in the variable. It is easy to read but sensitive to extremes."><td>Class widths are identical, so the legend is easy to read</td><td><select aria-label="descriptions 1"><option value="">Choose</option><option value="equal">Equal interval</option><option value="quantile">Quantile</option><option value="natural">Natural breaks</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="quantile" data-why="Quantile classes are filled evenly by rank, so every shade appears on the map."><td>Each class holds about the same number of areas</td><td><select aria-label="descriptions 2"><option value="">Choose</option><option value="equal">Equal interval</option><option value="quantile">Quantile</option><option value="natural">Natural breaks</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="equal" data-why="The outlier stretches the range, so the lower classes cover wide stretches of ordinary values and most areas end up in the first class."><td>A single outlier can leave most areas in one class</td><td><select aria-label="descriptions 3"><option value="">Choose</option><option value="equal">Equal interval</option><option value="quantile">Quantile</option><option value="natural">Natural breaks</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="natural" data-why="Natural breaks looks for gaps in the values, so classes follow the structure of the data."><td>Breaks are placed where the data show gaps between groups of similar values</td><td><select aria-label="descriptions 4"><option value="">Choose</option><option value="equal">Equal interval</option><option value="quantile">Quantile</option><option value="natural">Natural breaks</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+  <p>For your written overview, choose one of the two maps above to show a county board that wants to find its neediest tracts. Name the choice and say what a reader could wrongly conclude from it.</p>
+</div>
+
+<h2><span>6. What the data can and cannot support</span></h2>
+<p>Exploration ends with two products. The first is a list of patterns that need a closer look before any spatial analysis, such as skew, outliers, and uneven missing data. The second is a plain statement of what the dataset can and cannot support. Below is a set of findings from the tract table. Tick each one that calls for a closer look before you go on.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+<div class="widget" data-kind="audit">
+  <table>
+    <thead><tr><th>Finding</th><th>What the exploration showed</th><th>Needs a closer look?</th></tr></thead>
+    <tbody>
+      <tr data-fail="1" data-why="A mean well above the median signals skew. The extreme tract is pulling the mean up, so the median is the better description of a typical tract."><td class="num">1</td><td class="">The mean poverty rate is 19.8 and the median is 16.05</td><td><label><input type="checkbox"> Closer look</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="The gaps are not random. Small places are being left out, so income summaries describe only the larger tracts."><td class="num">2</td><td class="">Both tracts missing income have fewer than 500 residents</td><td><label><input type="checkbox"> Closer look</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="This is the expected direction and it is a description, not a problem. It still does not show cause."><td class="num">3</td><td class="">Poverty and income are correlated at -0.89 across 18 tracts</td><td><label><input type="checkbox"> Closer look</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="It sits far beyond the rest. Decide whether it is an error or a real extreme, such as a student-heavy tract, before using it."><td class="num">4</td><td class="">One tract has a poverty rate of 71.3 percent</td><td><label><input type="checkbox"> Closer look</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="Unique identifiers are what a join key should be. Nothing here needs a closer look."><td class="num">5</td><td class="">All twenty tract identifiers are unique</td><td><label><input type="checkbox"> Closer look</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="Rates from very small populations are unstable, so the smallest tracts deserve a closer look before they are mapped beside the large ones."><td class="num">6</td><td class="">Tract populations range from 410 to 9,800</td><td><label><input type="checkbox"> Closer look</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="The units are clear and consistent. Nothing here needs a closer look."><td class="num">7</td><td class="">Median income is reported in whole dollars</td><td><label><input type="checkbox"> Closer look</label><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my audit</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>Now the statement. A useful statement of limits has three parts: what the data can show, what they cannot show, and what you would need to know or collect to go further. For your written overview, write that statement for the tract table in three to five sentences. Use at least two things you found in this lab.</p>
+
+<h2><span>Why this matters for next week</span></h2>
+<p>Next week you combine layers by location. Every operation rests on the table you have now explored, so the outliers and missing values you found here will reappear as odd results if you ignore them.</p>
+<h2><span>Reflection prompts for your written overview</span></h2>
+<p>Your lab submission is a short written overview with a reflection on your practice and learning. These prompts may help you start.</p>
+<ul>
+  <li>Which finding in this lab would you have missed if you had looked only at the mean?</li>
+  <li>Where did a choice about classes change what you would have told a reader? What would you tell them instead?</li>
+  <li>Write one sentence you could add to a map caption to warn a reader about the limits of the data.</li>
+</ul>
+<h2><span>If something goes wrong</span></h2>
+<ul>
+  <li><strong>NameError.</strong> A cell needs a variable or function from an earlier cell. Run the earlier cells again, in order.</li>
+  <li><strong>Python will not load.</strong> The page downloads Python from a public network the first time. Check your connection and try again. Some campus or home networks block the download.</li>
+  <li><strong>Your edits vanished.</strong> They are not saved. Copy any code you want to keep into your own notebook before you leave the page.</li>
+</ul>
+<footer>
+  <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. Next week: Spatial Operations.</p>
+</footer>
+
+</main>
+
+<script type="text/js-worker" id="worker-src">
+var py = null, ns = null, buf = '';
+function append(line) { buf += line + '\n'; }
+function newNamespace() {
+  if (ns) { try { ns.destroy(); } catch (e) {} }
+  ns = py.runPython('dict()');
+  ns.set('__name__', '__main__');
+}
+function tidy(err) {
+  var msg = String(err);
+  var i = msg.indexOf('File "<exec>"');
+  if (i > 0) { msg = 'Traceback (most recent call last):\n  ' + msg.slice(i); }
+  return msg.trim();
+}
+async function execute(code) {
+  var result;
+  try {
+    result = await py.runPythonAsync(code, { globals: ns });
+    if (result !== undefined && result !== null) {
+      if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
+      else { append(String(result)); }
+    }
+    return '';
+  } catch (err) {
+    return tidy(err);
+  } finally {
+    if (result && typeof result.destroy === 'function') { result.destroy(); }
+  }
+}
+onmessage = async function (e) {
+  var d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts(d.base + 'pyodide.js');
+      py = await loadPyodide({ indexURL: d.base });
+      py.setStdout({ batched: append });
+      py.setStderr({ batched: append });
+      newNamespace();
+      postMessage({ type: 'ready' });
+    } catch (err) { postMessage({ type: 'initError', error: String(err) }); }
+    return;
+  }
+  buf = '';
+  if (d.type === 'load') {
+    try { await py.loadPackagesFromImports(d.code); postMessage({ id: d.id, output: '', error: '' }); }
+    catch (err) { postMessage({ id: d.id, output: '', error: tidy(err) }); }
+  } else if (d.type === 'reset') {
+    newNamespace();
+    postMessage({ id: d.id, output: '', error: '' });
+  } else if (d.type === 'run') {
+    var e1 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e1 });
+  } else if (d.type === 'check') {
+    ns.set('_student_code', d.student);
+    var e2 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e2 });
+  } else if (d.type === 'vars') {
+    var listing = '';
+    try {
+      listing = py.runPython(
+        "import types\n" +
+        "'\\n'.join(k + '  (' + type(v).__name__ + ')  ' + repr(v)[:60] for k, v in sorted(globals().items()) if not k.startswith('_') and not isinstance(v, types.ModuleType))",
+        { globals: ns });
+    } catch (err) { listing = tidy(err); }
+    postMessage({ id: d.id, output: listing, error: '' });
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var worker = null, ready = false, starting = null, busy = false;
+  var msgId = 0, handlers = {}, execCount = 0;
+  var stateEl = document.getElementById('kernel-state');
+  var countEl = document.getElementById('run-count');
+
+  function setState(text, cls) { stateEl.textContent = text; stateEl.className = 'state ' + (cls || ''); }
+  function setBusy(on) {
+    busy = on;
+    var all = document.querySelectorAll('button.run, button.checkbtn, #btn-restart, #btn-vars');
+    for (var i = 0; i < all.length; i++) { all[i].disabled = on; }
+  }
+  function killWorker() {
+    if (worker) { worker.terminate(); }
+    worker = null; ready = false; starting = null;
+  }
+
+  function ensureKernel() {
+    if (ready) { return Promise.resolve(true); }
+    if (starting) { return starting; }
+    setState('starting Python (first run only)', 'busy');
+    starting = new Promise(function (resolve) {
+      var src = document.getElementById('worker-src').textContent;
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      var w;
+      try { w = new Worker(url); } catch (err) {
+        setState('could not start', 'err'); starting = null; resolve(false); return;
+      }
+      worker = w;
+      URL.revokeObjectURL(url);
+      var timer = setTimeout(function () {
+        killWorker(); setState('Python did not load', 'err'); resolve(false);
+      }, 120000);
+      w.onmessage = function (e) {
+        var d = e.data;
+        if (d.type === 'ready') { clearTimeout(timer); ready = true; starting = null; setState('idle'); resolve(true); }
+        else if (d.type === 'initError') { clearTimeout(timer); killWorker(); setState('Python could not load', 'err'); resolve(false); }
+        else if (d.id && handlers[d.id]) { handlers[d.id](d); }
+      };
+      w.onerror = function () { clearTimeout(timer); killWorker(); setState('could not start', 'err'); resolve(false); };
+      w.postMessage({ type: 'init', base: BASE });
+    });
+    return starting;
+  }
+
+  function send(msg, limitMs) {
+    return new Promise(function (resolve) {
+      var id = ++msgId;
+      msg.id = id;
+      var t = setTimeout(function () {
+        delete handlers[id];
+        killWorker();
+        setState('restarted after a timeout', 'err');
+        resetLabels();
+        resolve({ output: '', error: 'This cell ran for more than ' + (limitMs / 1000) + ' seconds, so the kernel was restarted. Look for a loop that never ends. Variables from earlier cells are gone.', killed: true });
+      }, limitMs);
+      handlers[id] = function (d) { clearTimeout(t); delete handlers[id]; resolve(d); };
+      worker.postMessage(msg);
+    });
+  }
+
+  var NOLOAD = 'Python could not load. Check your internet connection, then run the cell again.';
+
+  function runCode(code) {
+    return ensureKernel().then(function (ok) {
+      if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
+      setState('running', 'busy');
+      var needsLoad = /^\s*(import|from)\s/m.test(code);
+      var first = needsLoad ? send({ type: 'load', code: code }, 120000) : Promise.resolve({});
+      return first.then(function (l) {
+        if (l.killed) { return l; }
+        return send({ type: 'run', code: code }, 15000);
+      }).then(function (res) {
+        if (ready) { setState('idle'); }
+        return res;
+      });
+    });
+  }
+
+  function resetLabels() {
+    execCount = 0; countEl.textContent = '0';
+    var labels = document.querySelectorAll('.in-label');
+    for (var i = 0; i < labels.length; i++) { labels[i].textContent = 'In [ ]:'; }
+  }
+
+  function showOutput(cell, res) {
+    var out = cell.querySelector('.out');
+    var text = res.output || '';
+    if (res.error) { text += (text ? '\n' : '') + res.error; }
+    if (!text) { text = '(No output. Use print() to display a value.)'; }
+    out.textContent = text;
+    out.className = 'out' + (res.error ? ' err' : '');
+  }
+
+  function numberCell(cell) {
+    execCount++;
+    countEl.textContent = String(execCount);
+    cell.querySelector('.in-label').textContent = 'In [' + execCount + ']:';
+  }
+
+  function runCell(cell, withCheck) {
+    if (busy) { return; }
+    setBusy(true);
+    var ta = cell.querySelector('textarea');
+    var out = cell.querySelector('.out');
+    var chk = cell.querySelector('.checkout');
+    out.textContent = 'Running...'; out.className = 'out empty';
+    if (chk) { chk.textContent = ''; }
+    var code = ta.value;
+    runCode(code).then(function (res) {
+      if (!res.killed || res.output) { numberCell(cell); }
+      showOutput(cell, res);
+      if (withCheck && !res.error && chk) {
+        var src = document.getElementById(cell.getAttribute('data-check')).textContent;
+        return send({ type: 'check', code: src, student: code }, 15000).then(function (cr) {
+          chk.textContent = 'Check\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+        });
+      } else if (withCheck && res.error && chk) {
+        chk.textContent = 'Check\nRun your code without errors first, then check it again.';
+      }
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  /* wire up cells */
+  var cells = document.querySelectorAll('.cell');
+  Array.prototype.forEach.call(cells, function (cell) {
+    var ta = cell.querySelector('textarea');
+    ta.setAttribute('spellcheck', 'false');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.dataset.start = ta.value;
+    var lines = ta.value.split('\n').length;
+    ta.rows = Math.max(2, Math.min(24, lines));
+    var releaseTab = false;
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { releaseTab = true; return; }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        if (releaseTab) { releaseTab = false; return; }
+        e.preventDefault();
+        ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
+        return;
+      }
+      releaseTab = false;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!cell.getAttribute('data-group')) { runCell(cell, false); }
+      }
+    });
+    var run = cell.querySelector('button.run');
+    if (run) { run.addEventListener('click', function () { runCell(cell, false); }); }
+    var chk = cell.querySelector('button.checkbtn');
+    if (chk) { chk.addEventListener('click', function () { runCell(cell, true); }); }
+    var reset = cell.querySelector('button.reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out');
+        out.textContent = 'Output appears here.'; out.className = 'out empty';
+        var c = cell.querySelector('.checkout'); if (c) { c.textContent = ''; }
+      });
+    }
+  });
+
+  /* kernel bar */
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    var done = function () { resetLabels(); setState(ready ? 'restarted, idle' : 'not started'); setBusy(false); };
+    if (!ready) { done(); return; }
+    send({ type: 'reset' }, 15000).then(done, done);
+  });
+  document.getElementById('btn-vars').addEventListener('click', function () {
+    var box = document.getElementById('vars-out');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!ready) { box.textContent = 'The kernel has not started yet. Run a cell first.'; box.hidden = false; return; }
+    if (busy) { return; }
+    setBusy(true);
+    send({ type: 'vars' }, 15000).then(function (d) {
+      box.textContent = d.output ? d.output : '(The kernel holds no variables.)';
+      box.hidden = false; setBusy(false);
+    });
+  });
+
+  /* run-all-twice groups */
+  function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
+  Array.prototype.forEach.call(document.querySelectorAll('.finalgroup'), function (g) {
+    var gcells = Array.prototype.slice.call(g.querySelectorAll('.cell[data-group]'));
+    var result = g.querySelector('.group-result');
+    var checkId = g.getAttribute('data-check');
+    function onePass() {
+      var outputs = [];
+      return send({ type: 'reset' }, 15000).then(function () {
+        var chain = Promise.resolve({ stopped: false });
+        gcells.forEach(function (cell, idx) {
+          chain = chain.then(function (state) {
+            if (state.stopped) { return state; }
+            return runCode(cell.querySelector('textarea').value).then(function (res) {
+              numberCell(cell); showOutput(cell, res);
+              outputs.push(res.output || '');
+              if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+              return state;
+            });
+          });
+        });
+        return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
+      });
+    }
+    g.querySelector('.run-all').addEventListener('click', function () {
+      if (busy) { return; }
+      setBusy(true);
+      result.textContent = 'Running...';
+      ensureKernel().then(function (ok) {
+        if (!ok) { result.textContent = NOLOAD; return; }
+        resetLabels();
+        return onePass().then(function (first) {
+          if (first.stopped) {
+            result.textContent = 'The run stopped at cell ' + first.at + ' of ' + gcells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+            return;
+          }
+          return onePass().then(function (second) {
+            if (second.stopped) { result.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+            var msg;
+            if (first.text === second.text) {
+              msg = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+            } else {
+              msg = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+            }
+            if (!checkId) { result.textContent = msg; return; }
+            var src = document.getElementById(checkId).textContent;
+            return send({ type: 'check', code: src, student: '' }, 15000).then(function (cr) {
+              result.textContent = msg + '\n\nCheck\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+            });
+          });
+        });
+      }).then(function () { setBusy(false); }, function () { setBusy(false); });
+    });
+    g.querySelector('.reset-all').addEventListener('click', function () {
+      gcells.forEach(function (cell) {
+        var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+      });
+      result.textContent = '';
+    });
+  });
+
+  /* selection widgets and the audit widget */
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="selects"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var right = 0, answered = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+        if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+        answered++;
+        var good = sel.value === row.getAttribute('data-answer');
+        if (good) { right++; }
+        fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+        fb.className = 'fb ' + (good ? 'good' : 'bad');
+      });
+      var sum = w.querySelector('.summary-line');
+      if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + (w.getAttribute('data-label') || 'items') + ' first. You have answered ' + answered + '.'; }
+      else { sum.textContent = right + ' of ' + rows.length + ' match.'; }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="audit"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var caught = 0, extra = 0, failTotal = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var box = row.querySelector('input'), fb = row.querySelector('.fb');
+        var fails = row.getAttribute('data-fail') === '1';
+        if (fails) { failTotal++; }
+        var why = row.getAttribute('data-why');
+        if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+        else if (fails && !box.checked) { fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+        else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+        else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+      });
+      w.querySelector('.summary-line').textContent = 'You flagged ' + caught + ' of ' + failTotal + ' correct lines and ' + extra + ' line(s) that should have been left alone.';
+    });
+  });
+})();
+</script>
+</body>
+</html>

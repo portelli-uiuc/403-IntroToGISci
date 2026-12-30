@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGIS 403 Lab 6. Spatial Patterns, Dependence and Scale</title>
+<style>
+:root {
+  --blue: #13294b;
+  --orange: #ff5f05;
+  --hilite: #ffe1cf;
+  --text: #222;
+  --muted: #555;
+  --rule: #c9c9c9;
+  --code-bg: #f6f6f3;
+  --ok: #1e6b35;
+  --bad: #9c2a14;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible,
+input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.kernelbar {
+  position: sticky; top: 0; z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.kernelbar .inner {
+  max-width: 52rem; margin: 0 auto; padding: .45rem 1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center;
+}
+.kernelbar .spacer { flex: 1; }
+.kernelbar .state { font-family: Consolas, Menlo, monospace; font-size: .85rem; }
+#kernel-state.busy { color: #8a4b00; }
+#kernel-state.err { color: var(--bad); }
+#vars-out {
+  max-width: 52rem; margin: 0 auto; padding: 0 1rem .5rem;
+  font-family: Consolas, Menlo, monospace; font-size: .85rem; white-space: pre-wrap;
+  max-height: 9rem; overflow: auto;
+}
+
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--blue); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: .2rem 0 .6rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; }
+h2 span { background: var(--hilite); padding: .1rem .45rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.course { margin: 0; color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.head-rule { border: 0; border-top: 3px solid var(--orange); width: 5rem; margin: 1rem 0 1.2rem; }
+
+p { margin: .7rem 0; }
+ul, ol { margin: .6rem 0; padding-left: 1.5rem; }
+li { margin: .25rem 0; }
+code, .mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .92em; }
+p code, li code, td code { background: #eeeeea; padding: 0 .25rem; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0 0; }
+
+table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .97rem; }
+th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #efefef; font-weight: 600; }
+
+dl.vocab { margin: .6rem 0; }
+dl.vocab dt { font-weight: 700; margin-top: .55rem; }
+dl.vocab dd { margin: 0 0 0 1.2rem; }
+
+.note { color: var(--muted); font-size: .95rem; border-left: 2px solid var(--rule); padding-left: .8rem; }
+
+/* notebook-style cells */
+.cell { margin: 1.2rem 0; }
+.cell .row { display: grid; grid-template-columns: 4.6rem 1fr; gap: .5rem; }
+.gutter { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); padding-top: .55rem; text-align: right; }
+.cell textarea {
+  display: block; width: 100%;
+  font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
+  color: #1b1b1b; background: var(--code-bg);
+  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
+}
+.cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+button {
+  font: inherit; font-size: .88rem; cursor: pointer;
+  border: 1px solid var(--blue); background: #fff; color: var(--blue);
+  padding: .2rem .7rem; border-radius: 2px;
+}
+button.run { background: var(--blue); color: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.out {
+  margin: .35rem 0 0; padding: .4rem .7rem; min-height: 1.9rem;
+  font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: 4px solid transparent; background: #fff;
+}
+.out.empty { color: var(--muted); font-family: inherit; font-style: italic; }
+.out.err { color: var(--bad); border-left-color: var(--bad); }
+.checkout {
+  margin: .4rem 0 0 5.1rem; padding: .4rem .7rem; font-size: .93rem;
+  border-left: 4px solid var(--orange); background: #fff8f3; white-space: pre-wrap;
+}
+.checkout:empty { display: none; }
+
+.own { margin: 1.8rem 0; padding-left: 1rem; border-left: 4px solid var(--orange); }
+.own > h3 { margin-top: 0; font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6rem .8rem; overflow: auto; font-size: .88rem; }
+
+.widget { margin: 1rem 0; }
+.widget select { font: inherit; padding: .15rem .3rem; }
+.fb { font-size: .93rem; margin-top: .25rem; }
+.fb.good { color: var(--ok); }
+.fb.bad { color: var(--bad); }
+td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
+td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
+.widget[data-kind="audit"] td:last-child { width: 50%; }
+.widget[data-kind="audit"] td.codeline { font-size: .82rem; }
+.summary-line { margin-top: .6rem; font-weight: 600; }
+blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
+
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 600px) {
+  .cell .row { grid-template-columns: 1fr; }
+  .gutter { text-align: left; padding-top: 0; }
+  .cell .buttons, .checkout { margin-left: 0; }
+}
+@media print {
+  .kernelbar, .cell .buttons { display: none; }
+  details { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="kernelbar" role="region" aria-label="Kernel controls">
+  <div class="inner">
+    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Cells run: <span class="state" id="run-count">0</span></span>
+    <span class="spacer"></span>
+    <button type="button" id="btn-vars">Show variables</button>
+    <button type="button" id="btn-restart">Restart kernel</button>
+  </div>
+  <pre id="vars-out" hidden></pre>
+</div>
+
+<main>
+<p class="course">GGIS 403 &middot; Module 6</p>
+<h1>Lab 6. Spatial Patterns, Dependence and Scale</h1>
+<hr class="head-rule">
+<p>Geographic data break the usual assumption that observations are independent. Places near each other tend to resemble each other, and that changes how you describe a pattern, test it, and fill in the gaps between samples. This lab is the interactive companion to your written overview. You will compute the statistics behind the tools you use in Assignment 6, so that a Moran's I value, a LISA map, and an interpolated surface each have a calculation behind them that you have seen. Plan for two to three hours.</p>
+<p>All data are invented. The first part uses a six by six grid of cells, the second an eight by eight grid, and the last a handful of sample points on a flat surface. The cells share one kernel, so run them in order. If you restart the kernel, run the earlier cells again.</p>
+<p class="note">Your edits are not saved. If you reload the page, every cell returns to its starting code. Nothing you type leaves your browser. The first run downloads Python and needs an internet connection. To move out of a code box with the keyboard, press Esc and then Tab.</p>
+<h2><span>Learning Objectives</span></h2>
+<p>By the end of this week you will be able to:</p>
+<ol>
+  <li>Interpret a global Moran's I value and its significance as clustered, dispersed, or random. <em>(CLO 5)</em></li>
+  <li>Locate hot spots, cold spots, and spatial outliers on a LISA map. <em>(CLO 5, CLO 3)</em></li>
+  <li>Explain how a change of scale or zoning changes the pattern a map shows. <em>(CLO 5, CLO 3)</em></li>
+  <li>Justify the choice of an interpolation method for a sampled surface. <em>(CLO 5, CLO 1)</em></li>
+</ol>
+
+<table>
+  <thead><tr><th>Objective</th><th>Where you will practice it</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Sections 1 and 2</td></tr>
+    <tr><td>2</td><td>Section 3</td></tr>
+    <tr><td>3</td><td>Section 4</td></tr>
+    <tr><td>4</td><td>Sections 5 and 6</td></tr>
+  </tbody>
+</table>
+
+<h2><span>New Vocabulary</span></h2>
+<dl class="vocab">
+  <dt>spatial dependence</dt><dd>the tendency for values at nearby locations to be related</dd>
+  <dt>Tobler's First Law of Geography</dt><dd>everything is related to everything else, but near things are more related than distant things</dd>
+  <dt>spatial autocorrelation</dt><dd>the degree to which values at nearby locations are similar compared with a random arrangement</dd>
+  <dt>spatial weights</dt><dd>a matrix that defines which locations count as neighbors and how strongly</dd>
+  <dt>Moran's I</dt><dd>a global statistic of spatial autocorrelation in which positive values indicate clustering of similar values</dd>
+  <dt>Geary's C</dt><dd>a global statistic of spatial autocorrelation that is sensitive to differences between close neighbors</dd>
+  <dt>local indicator of spatial association (LISA)</dt><dd>a statistic that shows where clusters and spatial outliers occur</dd>
+  <dt>modifiable areal unit problem</dt><dd>the change in results that occurs when the same data are aggregated into different zones or scales</dd>
+  <dt>interpolation</dt><dd>estimating values at unsampled locations from nearby samples</dd>
+  <dt>inverse distance weighting</dt><dd>an interpolation method that gives nearer samples more influence</dd>
+  <dt>kriging</dt><dd>an interpolation method that models spatial dependence to estimate values and their uncertainty</dd>
+</dl>
+
+<h2><span>1. Near things are more related</span></h2>
+<p><strong>Spatial dependence</strong> is the tendency for values at nearby places to be related. Tobler's First Law of Geography states it this way: everything is related to everything else, but near things are more related than distant things. The degree of that resemblance, compared with a random arrangement, is <strong>spatial autocorrelation</strong>. To measure it, you first have to say who counts as a neighbor. The <strong>spatial weights</strong> define that. Here, two cells are neighbors when they share an edge (the rook rule).</p>
+<p>The two grids below hold the same thirty-six numbers. In the first, the values rise smoothly from the upper left to the lower right. In the second, the identical numbers have been shuffled.</p>
+<div class="cell" data-id="c1">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="24" aria-label="Python code, cell c1">
+clustered = [
+    [ 5,  8, 11,  9, 12, 15],
+    [ 8, 11, 14, 12, 15, 18],
+    [11, 14, 17, 15, 18, 21],
+    [ 9, 12, 15, 18, 21, 24],
+    [12, 15, 18, 21, 24, 27],
+    [15, 18, 21, 24, 27, 30],
+]
+scrambled = [
+    [18, 12, 15, 15, 27, 21],
+    [14, 24, 17, 11, 24, 21],
+    [27, 15,  5, 12, 15, 11],
+    [18, 30, 14, 11, 24,  8],
+    [18,  8,  9, 18, 21, 21],
+    [18, 12,  9, 15, 12, 15],
+]
+
+n = 6
+cl = [v for row in clustered for v in row]
+sc = [v for row in scrambled for v in row]
+print("Same values?", sorted(cl) == sorted(sc))
+
+# Rook neighbors: cells that share an edge. Cell index = row * n + column.
+neighbors = {}
+for r in range(n):
+    for c in range(n):
+        near = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
+        neighbors[r * n + c] = [rr * n + cc for rr, cc in near if 0 &lt;= rr &lt; n and 0 &lt;= cc &lt; n]
+
+print("Cell 0 has", len(neighbors[0]), "neighbors; cell 14 has", len(neighbors[14]))
+
+def mean_neighbor_gap(values):
+    gaps = [abs(values[i] - values[j]) for i in neighbors for j in neighbors[i]]
+    return sum(gaps) / len(gaps)
+
+print("Average difference between neighbors, smooth grid:   ", round(mean_neighbor_gap(cl), 2))
+print("Average difference between neighbors, shuffled grid: ", round(mean_neighbor_gap(sc), 2))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The numbers are the same and the maps are not. Neighbors in the smooth grid differ by only a few units. In the shuffled grid they differ by much more. A statistic of spatial autocorrelation turns this into a single value.</p>
+
+<h2><span>2. Moran's I and Geary's C</span></h2>
+<p><strong>Moran's I</strong> compares how neighbors vary together with how all the values vary. Positive values mean that similar values sit near each other, values near zero mean no pattern, and negative values mean that neighbors tend to differ. <strong>Geary's C</strong> looks at the squared differences between neighbors directly. It is near 1 for no pattern, below 1 for clustering, and above 1 for dispersion, so it reads in the opposite direction.</p>
+<p>With a binary weights list, let <code>W</code> be the total number of neighbor pairs, counted in both directions, and <code>m</code> the mean of the values. Then:</p>
+<ul>
+<li>Moran's I = (n / W) * (sum over neighbor pairs of (x_i - m)(x_j - m)) / (sum of (x_i - m)^2)</li>
+<li>Geary's C = ((n - 1) / (2W)) * (sum over neighbor pairs of (x_i - x_j)^2) / (sum of (x_i - m)^2)</li>
+</ul>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>morans_i</code> and <code>gearys_c</code>. Both receive the list of values and the <code>neighbors</code> dictionary from Section 1, so run that cell first.</p>
+<div class="cell" data-id="c2b" data-check="chk-c2b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="24" aria-label="Python code, cell c2b">
+def morans_i(values, neighbors):
+    n = len(values)
+    m = sum(values) / n
+    W = sum(len(near) for near in neighbors.values())
+    cross = 0
+    for i in neighbors:
+        for j in neighbors[i]:
+            # TODO: add (values[i] - m) * (values[j] - m) to cross
+            pass
+    spread = sum((x - m) ** 2 for x in values)
+    return (n / W) * cross / spread
+
+def gearys_c(values, neighbors):
+    n = len(values)
+    m = sum(values) / n
+    W = sum(len(near) for near in neighbors.values())
+    gaps = 0
+    for i in neighbors:
+        for j in neighbors[i]:
+            # TODO: add the squared difference (values[i] - values[j]) ** 2 to gaps
+            pass
+    spread = sum((x - m) ** 2 for x in values)
+    return ((n - 1) / (2 * W)) * gaps / spread
+
+print("Smooth:   I =", round(morans_i(cl, neighbors), 3), " C =", round(gearys_c(cl, neighbors), 3))
+print("Shuffled: I =", round(morans_i(sc, neighbors), 3), " C =", round(gearys_c(sc, neighbors), 3))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>In <code>morans_i</code>: <code>cross += (values[i] - m) * (values[j] - m)</code>. In <code>gearys_c</code>: <code>gaps += (values[i] - values[j]) ** 2</code>. Both go inside the inner loop, indented one level deeper than the <code>for</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c2b">def morans_i(values, neighbors):
+    n = len(values)
+    m = sum(values) / n
+    W = sum(len(near) for near in neighbors.values())
+    cross = 0
+    for i in neighbors:
+        for j in neighbors[i]:
+            cross += (values[i] - m) * (values[j] - m)
+    spread = sum((x - m) ** 2 for x in values)
+    return (n / W) * cross / spread
+
+def gearys_c(values, neighbors):
+    n = len(values)
+    m = sum(values) / n
+    W = sum(len(near) for near in neighbors.values())
+    gaps = 0
+    for i in neighbors:
+        for j in neighbors[i]:
+            gaps += (values[i] - values[j]) ** 2
+    spread = sum((x - m) ** 2 for x in values)
+    return ((n - 1) / (2 * W)) * gaps / spread
+
+print("Smooth:   I =", round(morans_i(cl, neighbors), 3), " C =", round(gearys_c(cl, neighbors), 3))
+print("Shuffled: I =", round(morans_i(sc, neighbors), 3), " C =", round(gearys_c(sc, neighbors), 3))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c2b">
+try:
+    line = {0: [1], 1: [0, 2], 2: [1]}
+    a = morans_i([1, 2, 3], line)
+    b = gearys_c([1, 2, 3], line)
+    if abs(a) < 1e-9:
+        print("ok: a straight ramp of three values gives Moran's I = 0 on this tiny line, as the formula predicts.")
+    else:
+        print("fix: for values 1, 2, 3 on a line of three cells, Moran's I should be 0. Got " + str(round(a, 4)) + ".")
+    if abs(b - 0.5) < 0.001:
+        print("ok: Geary's C for the same line is 0.5.")
+    else:
+        print("fix: for values 1, 2, 3 on a line of three cells, Geary's C should be 0.5. Got " + str(round(b, 4)) + ".")
+    i1, i2 = morans_i(cl, neighbors), morans_i(sc, neighbors)
+    c1, c2 = gearys_c(cl, neighbors), gearys_c(sc, neighbors)
+    if abs(i1 - 0.748) < 0.002 and abs(c1 - 0.119) < 0.002:
+        print("ok: the smooth grid gives I = 0.748 and C = 0.119, which is strong clustering.")
+    else:
+        print("fix: the smooth grid should give I about 0.748 and C about 0.119. Got " + str(round(i1, 3)) + " and " + str(round(c1, 3)) + ".")
+    if abs(i2 - 0.069) < 0.002 and abs(c2 - 0.970) < 0.002:
+        print("ok: the shuffled grid gives I = 0.069 and C = 0.970, which is close to no pattern.")
+    else:
+        print("fix: the shuffled grid should give I about 0.069 and C about 0.970. Got " + str(round(i2, 3)) + " and " + str(round(c2, 3)) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>A value alone is not enough. Even a random arrangement gives a Moran's I that is a little above or below its expected value, so the question is whether the observed value is unusual. A <em>permutation test</em> answers it: shuffle the values across the cells many times, compute I each time, and see how often a shuffle gives a value as large as the observed one. That share is a pseudo p-value.</p>
+<div class="cell" data-id="c2c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="17" aria-label="Python code, cell c2c">
+import random
+
+def permutation_p(values, neighbors, trials=999, seed=1):
+    """Share of random shuffles whose Moran's I is at least as large as the observed I."""
+    rng = random.Random(seed)
+    observed = morans_i(values, neighbors)
+    pool = values[:]
+    hits = 0
+    for _ in range(trials):
+        rng.shuffle(pool)
+        if morans_i(pool, neighbors) &gt;= observed:
+            hits += 1
+    return (hits + 1) / (trials + 1)
+
+print("Smooth grid:   p =", permutation_p(cl, neighbors))
+print("Shuffled grid: p =", permutation_p(sc, neighbors))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The smooth grid gives the smallest p-value the test can report, since none of the 999 shuffles matched it. The shuffled grid gives a large one, so its small positive I is no evidence of clustering. Report both the statistic and the test, and say which weights you used, because a different neighbor rule gives a different value.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Read each result as clustered, dispersed, or showing no evidence of a pattern.</p>
+<div class="widget" data-kind="selects" data-label="results">
+  <table>
+    <thead><tr><th>Result</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr data-answer="clustered" data-why="A strongly positive I with a small p-value means similar values sit near each other more than chance would produce."><td>Moran's I = 0.75 and p = 0.001</td><td><select aria-label="results 1"><option value="">Choose</option><option value="clustered">Clustered</option><option value="random">No evidence of pattern</option><option value="dispersed">Dispersed</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="random" data-why="A value near zero with a large p-value gives no evidence against a random arrangement."><td>Moran's I = 0.07 and p = 0.21</td><td><select aria-label="results 2"><option value="">Choose</option><option value="clustered">Clustered</option><option value="random">No evidence of pattern</option><option value="dispersed">Dispersed</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="dispersed" data-why="A strongly negative I with a small p-value means neighbors tend to differ, a checkerboard-like pattern."><td>Moran's I = -0.60 and p = 0.002</td><td><select aria-label="results 3"><option value="">Choose</option><option value="clustered">Clustered</option><option value="random">No evidence of pattern</option><option value="dispersed">Dispersed</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="clustered" data-why="A C well below 1 means neighbors are very close in value. It points the same way as a high positive I."><td>Geary's C = 0.12 and p = 0.001</td><td><select aria-label="results 4"><option value="">Choose</option><option value="clustered">Clustered</option><option value="random">No evidence of pattern</option><option value="dispersed">Dispersed</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="random" data-why="A moderate I that could easily come from shuffling is not evidence of a pattern. The large p-value decides it."><td>Moran's I = 0.30 and p = 0.40</td><td><select aria-label="results 5"><option value="">Choose</option><option value="clustered">Clustered</option><option value="random">No evidence of pattern</option><option value="dispersed">Dispersed</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>3. Where the clusters are: a local statistic</span></h2>
+<p>A global statistic gives one number for the whole map. A <strong>local indicator of spatial association (LISA)</strong> shows where. For each cell it compares the cell's standardized value (its z-score) with the average z-score of its neighbors, which is called the spatial lag. Each cell then falls in one of four groups:</p>
+<ul>
+<li><strong>High-High</strong>: a high value among high neighbors, a hot spot.</li>
+<li><strong>Low-Low</strong>: a low value among low neighbors, a cold spot.</li>
+<li><strong>High-Low</strong>: a high value among low neighbors, a spatial outlier.</li>
+<li><strong>Low-High</strong>: a low value among high neighbors, a spatial outlier.</li>
+</ul>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>quadrant</code>, which labels a cell from its z-score and its neighbors' average z-score. A value exactly at the mean counts as high.</p>
+<div class="cell" data-id="c3b" data-check="chk-c3b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="19" aria-label="Python code, cell c3b">
+import statistics
+
+def zscores(values):
+    m = statistics.mean(values)
+    sd = statistics.pstdev(values)
+    return [(x - m) / sd for x in values]
+
+def quadrant(z, lag):
+    """Return 'HH', 'LL', 'HL' or 'LH' from a cell's z-score and its neighbor average."""
+    # TODO: the first letter is H when z &gt;= 0, otherwise L;
+    # the second letter is H when lag &gt;= 0, otherwise L
+    return ""
+
+z = zscores(cl)
+lag = [sum(z[j] for j in neighbors[i]) / len(neighbors[i]) for i in range(len(cl))]
+labels = [quadrant(z[i], lag[i]) for i in range(len(cl))]
+for r in range(n):
+    print("  ".join(labels[r * n:(r + 1) * n]))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Build the two letters separately: <code>first = "H" if z &gt;= 0 else "L"</code> and <code>second = "H" if lag &gt;= 0 else "L"</code>, then <code>return first + second</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c3b">import statistics
+
+def zscores(values):
+    m = statistics.mean(values)
+    sd = statistics.pstdev(values)
+    return [(x - m) / sd for x in values]
+
+def quadrant(z, lag):
+    """Return 'HH', 'LL', 'HL' or 'LH' from a cell's z-score and its neighbor average."""
+    first = "H" if z &gt;= 0 else "L"
+    second = "H" if lag &gt;= 0 else "L"
+    return first + second
+
+z = zscores(cl)
+lag = [sum(z[j] for j in neighbors[i]) / len(neighbors[i]) for i in range(len(cl))]
+labels = [quadrant(z[i], lag[i]) for i in range(len(cl))]
+for r in range(n):
+    print("  ".join(labels[r * n:(r + 1) * n]))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c3b">
+try:
+    tests = [((1.0, 0.5), "HH"), ((-1.0, -0.5), "LL"), ((1.0, -0.5), "HL"), ((-1.0, 0.5), "LH"), ((0, 0), "HH")]
+    wrong = [(a, e) for a, e in tests if quadrant(*a) != e]
+    if not wrong:
+        print("ok: all five test cells are labeled correctly.")
+    else:
+        print("fix: quadrant" + str(wrong[0][0]) + " should be " + wrong[0][1] + ".")
+    from collections import Counter
+    counts = Counter(labels)
+    if counts == {"LL": 18, "HH": 15, "LH": 2, "HL": 1}:
+        print("ok: 18 cold, 15 hot, 1 high-low outlier and 2 low-high outliers.")
+    else:
+        print("fix: expected 18 LL, 15 HH, 1 HL and 2 LH cells but got " + str(dict(counts)) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>Read the printed grid as a map. The upper left is a block of cold spots and the lower right a block of hot spots, as the smooth surface suggested. The three outliers sit in the middle, where a cell and its neighbors disagree about being high or low. Real LISA maps also test each cell for significance, so a cell is shown as a hot spot or cold spot only if its local statistic is unusual under shuffling. Without that step, every cell gets a label whether or not it means anything.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Assign each place to its LISA class.</p>
+<div class="widget" data-kind="selects" data-label="places">
+  <table>
+    <thead><tr><th>Place</th><th>LISA class</th></tr></thead>
+    <tbody>
+      <tr data-answer="HH" data-why="A high value among high neighbors is a hot spot."><td>A county with high unemployment, surrounded by counties with high unemployment</td><td><select aria-label="places 1"><option value="">Choose</option><option value="HH">High-High, hot spot</option><option value="LL">Low-Low, cold spot</option><option value="HL">High-Low, outlier</option><option value="LH">Low-High, outlier</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="LL" data-why="A low value among low neighbors is a cold spot."><td>A county with low unemployment, surrounded by counties with low unemployment</td><td><select aria-label="places 2"><option value="">Choose</option><option value="HH">High-High, hot spot</option><option value="LL">Low-Low, cold spot</option><option value="HL">High-Low, outlier</option><option value="LH">Low-High, outlier</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="LH" data-why="A low value among high neighbors is a spatial outlier."><td>A county with low unemployment, surrounded by counties with high unemployment</td><td><select aria-label="places 3"><option value="">Choose</option><option value="HH">High-High, hot spot</option><option value="LL">Low-Low, cold spot</option><option value="HL">High-Low, outlier</option><option value="LH">Low-High, outlier</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="HL" data-why="A high value among low neighbors is a spatial outlier."><td>A county with high unemployment, surrounded by counties with low unemployment</td><td><select aria-label="places 4"><option value="">Choose</option><option value="HH">High-High, hot spot</option><option value="LL">Low-Low, cold spot</option><option value="HL">High-Low, outlier</option><option value="LH">Low-High, outlier</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, say in two sentences what a High-Low cell on a LISA map might mean for a planner, and why you should look at that cell before treating it as a mistake.</p>
+
+<h2><span>4. The same data at a different scale</span></h2>
+<p>The <strong>modifiable areal unit problem</strong> is the change in results that occurs when the same data are gathered into different zones or at different scales. The cells did not change. The lines drawn around them did. Below is an eight by eight grid with two variables, <code>X</code> and <code>Y</code>, measured in every cell. The code groups the cells three ways and correlates the group averages each time.</p>
+<div class="cell" data-id="c4">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="24" aria-label="Python code, cell c4">
+import statistics
+
+X = [[1, 6, 8, 7, 10, 14, 15, 19], [4, 2, 8, 6, 14, 13, 14, 18], [1, 3, 9, 9, 12, 16, 16, 17],
+     [3, 7, 10, 7, 9, 15, 13, 20], [4, 5, 9, 6, 13, 16, 12, 15], [6, 6, 4, 8, 14, 10, 18, 20],
+     [2, 5, 8, 11, 11, 15, 18, 17], [3, 7, 10, 10, 11, 11, 14, 14]]
+Y = [[0, 2, 5, 4, 6, 10, 9, 13], [8, 10, 7, 9, 11, 14, 12, 14], [8, 11, 12, 12, 14, 12, 14, 18],
+     [9, 16, 13, 16, 18, 19, 16, 21], [18, 15, 18, 19, 20, 17, 23, 24], [16, 21, 23, 22, 21, 22, 21, 22],
+     [21, 25, 25, 24, 22, 25, 30, 25], [24, 23, 23, 26, 28, 32, 30, 34]]
+
+def group_average(F, groups):
+    return [sum(F[r][c] for r, c in g) / len(g) for g in groups]
+
+def correlation_for(groups):
+    return statistics.correlation(group_average(X, groups), group_average(Y, groups))
+
+cells = [[(r, c)] for r in range(8) for c in range(8)]
+blocks = [[(r + a, c + b) for a in (0, 1) for b in (0, 1)] for r in range(0, 8, 2) for c in range(0, 8, 2)]
+column_strips = [[(r, c) for r in range(8) for c in (c0, c0 + 1)] for c0 in range(0, 8, 2)]
+row_strips = [[(r, c) for c in range(8) for r in (r0, r0 + 1)] for r0 in range(0, 8, 2)]
+
+for name, groups in [("64 single cells", cells), ("16 square blocks", blocks),
+                     ("4 column strips", column_strips), ("4 row strips", row_strips)]:
+    print(f"{name:&lt;18} {len(groups):&gt;3} zones   r = {correlation_for(groups):.2f}")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The relationship between X and Y is weak at the level of single cells (r = 0.31) and about the same in square blocks. It is nearly perfect in column strips (r = 1.00) and strong in row strips (r = 0.77). The data did not change. Averaging inside zones removes the variation that runs across the zones, and what remains depends on the shape of the zones. A finding about places at one scale or zoning is a finding about that zoning.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Judge each way of handling zone choice.</p>
+<div class="widget" data-kind="selects" data-label="practices">
+  <table>
+    <thead><tr><th>Practice</th><th>Assessment</th></tr></thead>
+    <tbody>
+      <tr data-answer="bad" data-why="The strip zoning removes most of the variation and produces the strongest result. Reporting only that one hides how fragile it is."><td>Report only the strip result, which shows a nearly perfect correlation</td><td><select aria-label="practices 1"><option value="">Choose</option><option value="good">Sound practice</option><option value="bad">Misleading practice</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="good" data-why="Showing that the result changes with the zones is honest, and it tells the reader how much to trust any single value."><td>Report the result at several scales and zonings, and say how they differ</td><td><select aria-label="practices 2"><option value="">Choose</option><option value="good">Sound practice</option><option value="bad">Misleading practice</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="good" data-why="When a decision is made for specific units, such as school districts, those units are the right ones, and the reasoning should be stated."><td>Choose the zoning that the policy question actually concerns, and say why</td><td><select aria-label="practices 3"><option value="">Choose</option><option value="good">Sound practice</option><option value="bad">Misleading practice</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="bad" data-why="A relationship among zone averages need not hold within a zone. That mistake is the ecological fallacy."><td>Assume that a correlation between zones describes the individual cells</td><td><select aria-label="practices 4"><option value="">Choose</option><option value="good">Sound practice</option><option value="bad">Misleading practice</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>5. Filling in between samples: inverse distance weighting</span></h2>
+<p><strong>Interpolation</strong> estimates values at unsampled places from nearby samples. <strong>Inverse distance weighting</strong> (IDW) gives each sample a weight of 1 divided by its distance raised to a power p. Nearer samples weigh more. A larger p makes the estimate lean harder on the closest samples. The estimate is the weighted average of the sample values.</p>
+<p>Twelve sample points hold a measured value z. The invented surface is smooth, with a trend that rises toward the upper right.</p>
+<div class="cell" data-id="c5">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="7" aria-label="Python code, cell c5">
+import math
+
+samples = [(1, 1, 8.3), (2, 8, 34.2), (3, 4, 26.4), (4, 7, 38.7), (5, 2, 26.0), (5, 5, 35.0),
+           (6, 9, 48.1), (7, 3, 30.2), (8, 6, 38.6), (9, 1, 22.4), (9, 8, 43.4), (2, 5, 25.2)]
+
+print(len(samples), "samples; values range from", min(s[2] for s in samples), "to", max(s[2] for s in samples))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>idw</code>. It receives the location, the list of samples, and the power p. If the location sits exactly on a sample, return that sample's value.</p>
+<div class="cell" data-id="c5b" data-check="chk-c5b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="14" aria-label="Python code, cell c5b">
+def idw(x, y, samples, p=2):
+    """Inverse distance weighted estimate at (x, y)."""
+    total = 0
+    weights = 0
+    for sx, sy, sv in samples:
+        d = math.hypot(x - sx, y - sy)
+        if d == 0:
+            return sv
+        # TODO: w is 1 divided by d to the power p;
+        # add w * sv to total and w to weights
+    return total / weights if weights else None
+
+print(idw(5, 4, samples, 2))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Inside the loop after the check for zero distance: <code>w = 1 / d ** p</code>, then <code>total += w * sv</code> and <code>weights += w</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5b">def idw(x, y, samples, p=2):
+    """Inverse distance weighted estimate at (x, y)."""
+    total = 0
+    weights = 0
+    for sx, sy, sv in samples:
+        d = math.hypot(x - sx, y - sy)
+        if d == 0:
+            return sv
+        w = 1 / d ** p
+        total += w * sv
+        weights += w
+    return total / weights if weights else None
+
+print(round(idw(5, 4, samples, 2), 2))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5b">
+try:
+    pts = [(0, 0, 10), (4, 0, 30)]
+    a = idw(2, 0, pts, 2)
+    b = idw(1, 0, pts, 2)
+    c = idw(0, 0, pts, 2)
+    if a is not None and abs(a - 20) < 1e-9:
+        print("ok: halfway between two samples the estimate is their average.")
+    else:
+        print("fix: halfway between values 10 and 30 the estimate should be 20. Got " + str(a) + ".")
+    if b is not None and abs(b - 12) < 1e-9:
+        print("ok: closer to the first sample, the estimate leans toward it (12).")
+    else:
+        print("fix: at x = 1 the weights are 1 and 1/9, so the estimate should be 12. Got " + str(b) + ".")
+    if c == 10:
+        print("ok: a location on a sample returns that sample's value.")
+    else:
+        print("fix: at a sample location the function should return its value, 10. Got " + str(c) + ".")
+    v = idw(5, 4, samples, 2)
+    if v is not None and abs(v - 31.99) < 0.02:
+        print("ok: the estimate at (5, 4) is 31.99.")
+    else:
+        print("fix: the estimate at (5, 4) with p = 2 should be about 31.99. Got " + str(v) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<p>How should you choose p? Compare the options against known values. In <em>leave-one-out cross-validation</em>, you hide one sample, estimate it from the rest, and record the error. You repeat for every sample and summarize the errors with the root mean square error (RMSE), the square root of the average squared error.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>loo_rmse</code>. For each sample, estimate its value from all the other samples and collect the error. Run the previous exercise first.</p>
+<div class="cell" data-id="c5c" data-check="chk-c5c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="12" aria-label="Python code, cell c5c">
+def loo_rmse(samples, p):
+    """Leave-one-out root mean square error of IDW with power p."""
+    errors = []
+    for i, (x, y, actual) in enumerate(samples):
+        others = samples[:i] + samples[i + 1:]
+        # TODO: estimate with idw from others, then append (estimate - actual) to errors
+        pass
+    return math.sqrt(sum(e * e for e in errors) / max(len(errors), 1))
+
+for p in (1, 2, 4):
+    print("power", p, "RMSE", round(loo_rmse(samples, p), 2))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Inside the loop: <code>estimate = idw(x, y, others, p)</code> and then <code>errors.append(estimate - actual)</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5c">def loo_rmse(samples, p):
+    """Leave-one-out root mean square error of IDW with power p."""
+    errors = []
+    for i, (x, y, actual) in enumerate(samples):
+        others = samples[:i] + samples[i + 1:]
+        estimate = idw(x, y, others, p)
+        errors.append(estimate - actual)
+    return math.sqrt(sum(e * e for e in errors) / max(len(errors), 1))
+
+for p in (1, 2, 4):
+    print("power", p, "RMSE", round(loo_rmse(samples, p), 2))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5c">
+try:
+    r1, r2, r4 = loo_rmse(samples, 1), loo_rmse(samples, 2), loo_rmse(samples, 4)
+    if abs(r1 - 9.57) < 0.02 and abs(r2 - 8.33) < 0.02 and abs(r4 - 7.08) < 0.02:
+        print("ok: RMSE is 9.57, 8.33 and 7.08 for powers 1, 2 and 4.")
+    else:
+        print("fix: expected about 9.57, 8.33 and 7.08 but got " + str(round(r1, 2)) + ", " + str(round(r2, 2)) + " and " + str(round(r4, 2)) + ".")
+    if r4 < r2 < r1:
+        print("ok: for these samples a larger power gives a smaller error.")
+    else:
+        print("fix: for these samples the error should fall as the power rises.")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<p>For these twelve samples, higher powers give lower errors, but you should read that with care. The test only measures how well each method predicts the samples you already have, and samples at the edge of the map must be estimated by extrapolating, which is hard for any method. A different set of samples, or a surface with sharp breaks, could favor a different p. Notice also what IDW cannot do. It never estimates a value above the highest sample or below the lowest, and it gives no measure of uncertainty. <strong>Kriging</strong> models how similarity falls off with distance, using a variogram, and so it can report both an estimate and an uncertainty at each location. It needs enough samples to fit that model.</p>
+
+<h2><span>6. Choosing a method, and defending it</span></h2>
+<p>No method is correct in general. The choice depends on the data, the question, and what the reader will do with the surface. Match each situation to the approach that fits it best.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Choose the sound approach for each situation.</p>
+<div class="widget" data-kind="selects" data-label="situations">
+  <table>
+    <thead><tr><th>Situation</th><th>Best approach</th></tr></thead>
+    <tbody>
+      <tr data-answer="kriging" data-why="Kriging models spatial dependence and reports an uncertainty at each location, and 60 samples are enough to fit it."><td>A smooth temperature surface from 60 weather stations, and the reader needs to know how uncertain each estimate is</td><td><select aria-label="situations 1"><option value="">Choose</option><option value="kriging">Kriging</option><option value="idw">Inverse distance weighting</option><option value="caution">Show the points, do not interpolate</option><option value="none">Do not interpolate, map the areas</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="idw" data-why="IDW is simple, fast, and easy to explain. It fits a quick map where uncertainty is not required."><td>A quick rainfall surface from 15 gauges for a classroom map, with no need for error bars</td><td><select aria-label="situations 2"><option value="">Choose</option><option value="kriging">Kriging</option><option value="idw">Inverse distance weighting</option><option value="caution">Show the points, do not interpolate</option><option value="none">Do not interpolate, map the areas</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="caution" data-why="Six samples cannot support a reliable surface or a variogram. It is better to show the points and say what cannot be estimated."><td>Soil lead at 6 sample points, to be used to decide which yards to test</td><td><select aria-label="situations 3"><option value="">Choose</option><option value="kriging">Kriging</option><option value="idw">Inverse distance weighting</option><option value="caution">Show the points, do not interpolate</option><option value="none">Do not interpolate, map the areas</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="none" data-why="Tract values are areal data, not point samples of a continuous surface. Interpolation would invent a smooth field that does not exist. Show the tracts."><td>Census tract rates that you want to describe across the whole county</td><td><select aria-label="situations 4"><option value="">Choose</option><option value="kriging">Kriging</option><option value="idw">Inverse distance weighting</option><option value="caution">Show the points, do not interpolate</option><option value="none">Do not interpolate, map the areas</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, justify the choice of method for one of the situations above in three to five sentences. Name what the method assumes, what it cannot tell the reader, and what you would check before trusting it.</p>
+
+<h2><span>Why this matters for next week</span></h2>
+<p>Next week the values in the cells are not measurements on the ground but reflectance recorded by a sensor. Everything here still applies. Neighboring cells in an image resemble each other, scale and zoning change what a map shows, and a surface made from samples can be no better than the samples that went in.</p>
+<h2><span>Reflection prompts for your written overview</span></h2>
+<p>Your lab submission is a short written overview with a reflection on your practice and learning. These prompts may help you start.</p>
+<ul>
+  <li>Which result in this lab would you not have trusted without a significance test? What did the test change?</li>
+  <li>Think of a map you know that is drawn at one zoning. What might it show differently at another scale?</li>
+  <li>Write the sentence you would add to a methods section to tell a reader which weights and which interpolation power you used, and why.</li>
+</ul>
+<h2><span>If something goes wrong</span></h2>
+<ul>
+  <li><strong>NameError.</strong> A cell needs a variable or function from an earlier cell. Run the earlier cells again, in order.</li>
+  <li><strong>Python will not load.</strong> The page downloads Python from a public network the first time. Check your connection and try again. Some campus or home networks block the download.</li>
+  <li><strong>Your edits vanished.</strong> They are not saved. Copy any code you want to keep into your own notebook before you leave the page.</li>
+</ul>
+<footer>
+  <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. Next week: Machine Reading: Remote Sensing, Classification and AI.</p>
+</footer>
+
+</main>
+
+<script type="text/js-worker" id="worker-src">
+var py = null, ns = null, buf = '';
+function append(line) { buf += line + '\n'; }
+function newNamespace() {
+  if (ns) { try { ns.destroy(); } catch (e) {} }
+  ns = py.runPython('dict()');
+  ns.set('__name__', '__main__');
+}
+function tidy(err) {
+  var msg = String(err);
+  var i = msg.indexOf('File "<exec>"');
+  if (i > 0) { msg = 'Traceback (most recent call last):\n  ' + msg.slice(i); }
+  return msg.trim();
+}
+async function execute(code) {
+  var result;
+  try {
+    result = await py.runPythonAsync(code, { globals: ns });
+    if (result !== undefined && result !== null) {
+      if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
+      else { append(String(result)); }
+    }
+    return '';
+  } catch (err) {
+    return tidy(err);
+  } finally {
+    if (result && typeof result.destroy === 'function') { result.destroy(); }
+  }
+}
+onmessage = async function (e) {
+  var d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts(d.base + 'pyodide.js');
+      py = await loadPyodide({ indexURL: d.base });
+      py.setStdout({ batched: append });
+      py.setStderr({ batched: append });
+      newNamespace();
+      postMessage({ type: 'ready' });
+    } catch (err) { postMessage({ type: 'initError', error: String(err) }); }
+    return;
+  }
+  buf = '';
+  if (d.type === 'load') {
+    try { await py.loadPackagesFromImports(d.code); postMessage({ id: d.id, output: '', error: '' }); }
+    catch (err) { postMessage({ id: d.id, output: '', error: tidy(err) }); }
+  } else if (d.type === 'reset') {
+    newNamespace();
+    postMessage({ id: d.id, output: '', error: '' });
+  } else if (d.type === 'run') {
+    var e1 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e1 });
+  } else if (d.type === 'check') {
+    ns.set('_student_code', d.student);
+    var e2 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e2 });
+  } else if (d.type === 'vars') {
+    var listing = '';
+    try {
+      listing = py.runPython(
+        "import types\n" +
+        "'\\n'.join(k + '  (' + type(v).__name__ + ')  ' + repr(v)[:60] for k, v in sorted(globals().items()) if not k.startswith('_') and not isinstance(v, types.ModuleType))",
+        { globals: ns });
+    } catch (err) { listing = tidy(err); }
+    postMessage({ id: d.id, output: listing, error: '' });
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var worker = null, ready = false, starting = null, busy = false;
+  var msgId = 0, handlers = {}, execCount = 0;
+  var stateEl = document.getElementById('kernel-state');
+  var countEl = document.getElementById('run-count');
+
+  function setState(text, cls) { stateEl.textContent = text; stateEl.className = 'state ' + (cls || ''); }
+  function setBusy(on) {
+    busy = on;
+    var all = document.querySelectorAll('button.run, button.checkbtn, #btn-restart, #btn-vars');
+    for (var i = 0; i < all.length; i++) { all[i].disabled = on; }
+  }
+  function killWorker() {
+    if (worker) { worker.terminate(); }
+    worker = null; ready = false; starting = null;
+  }
+
+  function ensureKernel() {
+    if (ready) { return Promise.resolve(true); }
+    if (starting) { return starting; }
+    setState('starting Python (first run only)', 'busy');
+    starting = new Promise(function (resolve) {
+      var src = document.getElementById('worker-src').textContent;
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      var w;
+      try { w = new Worker(url); } catch (err) {
+        setState('could not start', 'err'); starting = null; resolve(false); return;
+      }
+      worker = w;
+      URL.revokeObjectURL(url);
+      var timer = setTimeout(function () {
+        killWorker(); setState('Python did not load', 'err'); resolve(false);
+      }, 120000);
+      w.onmessage = function (e) {
+        var d = e.data;
+        if (d.type === 'ready') { clearTimeout(timer); ready = true; starting = null; setState('idle'); resolve(true); }
+        else if (d.type === 'initError') { clearTimeout(timer); killWorker(); setState('Python could not load', 'err'); resolve(false); }
+        else if (d.id && handlers[d.id]) { handlers[d.id](d); }
+      };
+      w.onerror = function () { clearTimeout(timer); killWorker(); setState('could not start', 'err'); resolve(false); };
+      w.postMessage({ type: 'init', base: BASE });
+    });
+    return starting;
+  }
+
+  function send(msg, limitMs) {
+    return new Promise(function (resolve) {
+      var id = ++msgId;
+      msg.id = id;
+      var t = setTimeout(function () {
+        delete handlers[id];
+        killWorker();
+        setState('restarted after a timeout', 'err');
+        resetLabels();
+        resolve({ output: '', error: 'This cell ran for more than ' + (limitMs / 1000) + ' seconds, so the kernel was restarted. Look for a loop that never ends. Variables from earlier cells are gone.', killed: true });
+      }, limitMs);
+      handlers[id] = function (d) { clearTimeout(t); delete handlers[id]; resolve(d); };
+      worker.postMessage(msg);
+    });
+  }
+
+  var NOLOAD = 'Python could not load. Check your internet connection, then run the cell again.';
+
+  function runCode(code) {
+    return ensureKernel().then(function (ok) {
+      if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
+      setState('running', 'busy');
+      var needsLoad = /^\s*(import|from)\s/m.test(code);
+      var first = needsLoad ? send({ type: 'load', code: code }, 120000) : Promise.resolve({});
+      return first.then(function (l) {
+        if (l.killed) { return l; }
+        return send({ type: 'run', code: code }, 15000);
+      }).then(function (res) {
+        if (ready) { setState('idle'); }
+        return res;
+      });
+    });
+  }
+
+  function resetLabels() {
+    execCount = 0; countEl.textContent = '0';
+    var labels = document.querySelectorAll('.in-label');
+    for (var i = 0; i < labels.length; i++) { labels[i].textContent = 'In [ ]:'; }
+  }
+
+  function showOutput(cell, res) {
+    var out = cell.querySelector('.out');
+    var text = res.output || '';
+    if (res.error) { text += (text ? '\n' : '') + res.error; }
+    if (!text) { text = '(No output. Use print() to display a value.)'; }
+    out.textContent = text;
+    out.className = 'out' + (res.error ? ' err' : '');
+  }
+
+  function numberCell(cell) {
+    execCount++;
+    countEl.textContent = String(execCount);
+    cell.querySelector('.in-label').textContent = 'In [' + execCount + ']:';
+  }
+
+  function runCell(cell, withCheck) {
+    if (busy) { return; }
+    setBusy(true);
+    var ta = cell.querySelector('textarea');
+    var out = cell.querySelector('.out');
+    var chk = cell.querySelector('.checkout');
+    out.textContent = 'Running...'; out.className = 'out empty';
+    if (chk) { chk.textContent = ''; }
+    var code = ta.value;
+    runCode(code).then(function (res) {
+      if (!res.killed || res.output) { numberCell(cell); }
+      showOutput(cell, res);
+      if (withCheck && !res.error && chk) {
+        var src = document.getElementById(cell.getAttribute('data-check')).textContent;
+        return send({ type: 'check', code: src, student: code }, 15000).then(function (cr) {
+          chk.textContent = 'Check\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+        });
+      } else if (withCheck && res.error && chk) {
+        chk.textContent = 'Check\nRun your code without errors first, then check it again.';
+      }
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  /* wire up cells */
+  var cells = document.querySelectorAll('.cell');
+  Array.prototype.forEach.call(cells, function (cell) {
+    var ta = cell.querySelector('textarea');
+    ta.setAttribute('spellcheck', 'false');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.dataset.start = ta.value;
+    var lines = ta.value.split('\n').length;
+    ta.rows = Math.max(2, Math.min(24, lines));
+    var releaseTab = false;
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { releaseTab = true; return; }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        if (releaseTab) { releaseTab = false; return; }
+        e.preventDefault();
+        ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
+        return;
+      }
+      releaseTab = false;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!cell.getAttribute('data-group')) { runCell(cell, false); }
+      }
+    });
+    var run = cell.querySelector('button.run');
+    if (run) { run.addEventListener('click', function () { runCell(cell, false); }); }
+    var chk = cell.querySelector('button.checkbtn');
+    if (chk) { chk.addEventListener('click', function () { runCell(cell, true); }); }
+    var reset = cell.querySelector('button.reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out');
+        out.textContent = 'Output appears here.'; out.className = 'out empty';
+        var c = cell.querySelector('.checkout'); if (c) { c.textContent = ''; }
+      });
+    }
+  });
+
+  /* kernel bar */
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    var done = function () { resetLabels(); setState(ready ? 'restarted, idle' : 'not started'); setBusy(false); };
+    if (!ready) { done(); return; }
+    send({ type: 'reset' }, 15000).then(done, done);
+  });
+  document.getElementById('btn-vars').addEventListener('click', function () {
+    var box = document.getElementById('vars-out');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!ready) { box.textContent = 'The kernel has not started yet. Run a cell first.'; box.hidden = false; return; }
+    if (busy) { return; }
+    setBusy(true);
+    send({ type: 'vars' }, 15000).then(function (d) {
+      box.textContent = d.output ? d.output : '(The kernel holds no variables.)';
+      box.hidden = false; setBusy(false);
+    });
+  });
+
+  /* run-all-twice groups */
+  function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
+  Array.prototype.forEach.call(document.querySelectorAll('.finalgroup'), function (g) {
+    var gcells = Array.prototype.slice.call(g.querySelectorAll('.cell[data-group]'));
+    var result = g.querySelector('.group-result');
+    var checkId = g.getAttribute('data-check');
+    function onePass() {
+      var outputs = [];
+      return send({ type: 'reset' }, 15000).then(function () {
+        var chain = Promise.resolve({ stopped: false });
+        gcells.forEach(function (cell, idx) {
+          chain = chain.then(function (state) {
+            if (state.stopped) { return state; }
+            return runCode(cell.querySelector('textarea').value).then(function (res) {
+              numberCell(cell); showOutput(cell, res);
+              outputs.push(res.output || '');
+              if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+              return state;
+            });
+          });
+        });
+        return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
+      });
+    }
+    g.querySelector('.run-all').addEventListener('click', function () {
+      if (busy) { return; }
+      setBusy(true);
+      result.textContent = 'Running...';
+      ensureKernel().then(function (ok) {
+        if (!ok) { result.textContent = NOLOAD; return; }
+        resetLabels();
+        return onePass().then(function (first) {
+          if (first.stopped) {
+            result.textContent = 'The run stopped at cell ' + first.at + ' of ' + gcells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+            return;
+          }
+          return onePass().then(function (second) {
+            if (second.stopped) { result.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+            var msg;
+            if (first.text === second.text) {
+              msg = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+            } else {
+              msg = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+            }
+            if (!checkId) { result.textContent = msg; return; }
+            var src = document.getElementById(checkId).textContent;
+            return send({ type: 'check', code: src, student: '' }, 15000).then(function (cr) {
+              result.textContent = msg + '\n\nCheck\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+            });
+          });
+        });
+      }).then(function () { setBusy(false); }, function () { setBusy(false); });
+    });
+    g.querySelector('.reset-all').addEventListener('click', function () {
+      gcells.forEach(function (cell) {
+        var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+      });
+      result.textContent = '';
+    });
+  });
+
+  /* selection widgets and the audit widget */
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="selects"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var right = 0, answered = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+        if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+        answered++;
+        var good = sel.value === row.getAttribute('data-answer');
+        if (good) { right++; }
+        fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+        fb.className = 'fb ' + (good ? 'good' : 'bad');
+      });
+      var sum = w.querySelector('.summary-line');
+      if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + (w.getAttribute('data-label') || 'items') + ' first. You have answered ' + answered + '.'; }
+      else { sum.textContent = right + ' of ' + rows.length + ' match.'; }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="audit"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var caught = 0, extra = 0, failTotal = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var box = row.querySelector('input'), fb = row.querySelector('.fb');
+        var fails = row.getAttribute('data-fail') === '1';
+        if (fails) { failTotal++; }
+        var why = row.getAttribute('data-why');
+        if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+        else if (fails && !box.checked) { fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+        else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+        else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+      });
+      w.querySelector('.summary-line').textContent = 'You flagged ' + caught + ' of ' + failTotal + ' correct lines and ' + extra + ' line(s) that should have been left alone.';
+    });
+  });
+})();
+</script>
+</body>
+</html>

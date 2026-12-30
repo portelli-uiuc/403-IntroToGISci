@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGIS 403 Lab 8. Review of Visualization</title>
+<style>
+:root {
+  --blue: #13294b;
+  --orange: #ff5f05;
+  --hilite: #ffe1cf;
+  --text: #222;
+  --muted: #555;
+  --rule: #c9c9c9;
+  --code-bg: #f6f6f3;
+  --ok: #1e6b35;
+  --bad: #9c2a14;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible,
+input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.kernelbar {
+  position: sticky; top: 0; z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.kernelbar .inner {
+  max-width: 52rem; margin: 0 auto; padding: .45rem 1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center;
+}
+.kernelbar .spacer { flex: 1; }
+.kernelbar .state { font-family: Consolas, Menlo, monospace; font-size: .85rem; }
+#kernel-state.busy { color: #8a4b00; }
+#kernel-state.err { color: var(--bad); }
+#vars-out {
+  max-width: 52rem; margin: 0 auto; padding: 0 1rem .5rem;
+  font-family: Consolas, Menlo, monospace; font-size: .85rem; white-space: pre-wrap;
+  max-height: 9rem; overflow: auto;
+}
+
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--blue); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: .2rem 0 .6rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; }
+h2 span { background: var(--hilite); padding: .1rem .45rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.course { margin: 0; color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.head-rule { border: 0; border-top: 3px solid var(--orange); width: 5rem; margin: 1rem 0 1.2rem; }
+
+p { margin: .7rem 0; }
+ul, ol { margin: .6rem 0; padding-left: 1.5rem; }
+li { margin: .25rem 0; }
+code, .mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .92em; }
+p code, li code, td code { background: #eeeeea; padding: 0 .25rem; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0 0; }
+
+table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .97rem; }
+th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #efefef; font-weight: 600; }
+
+dl.vocab { margin: .6rem 0; }
+dl.vocab dt { font-weight: 700; margin-top: .55rem; }
+dl.vocab dd { margin: 0 0 0 1.2rem; }
+
+.note { color: var(--muted); font-size: .95rem; border-left: 2px solid var(--rule); padding-left: .8rem; }
+
+/* notebook-style cells */
+.cell { margin: 1.2rem 0; }
+.cell .row { display: grid; grid-template-columns: 4.6rem 1fr; gap: .5rem; }
+.gutter { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); padding-top: .55rem; text-align: right; }
+.cell textarea {
+  display: block; width: 100%;
+  font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
+  color: #1b1b1b; background: var(--code-bg);
+  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
+}
+.cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+button {
+  font: inherit; font-size: .88rem; cursor: pointer;
+  border: 1px solid var(--blue); background: #fff; color: var(--blue);
+  padding: .2rem .7rem; border-radius: 2px;
+}
+button.run { background: var(--blue); color: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.out {
+  margin: .35rem 0 0; padding: .4rem .7rem; min-height: 1.9rem;
+  font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: 4px solid transparent; background: #fff;
+}
+.out.empty { color: var(--muted); font-family: inherit; font-style: italic; }
+.out.err { color: var(--bad); border-left-color: var(--bad); }
+.checkout {
+  margin: .4rem 0 0 5.1rem; padding: .4rem .7rem; font-size: .93rem;
+  border-left: 4px solid var(--orange); background: #fff8f3; white-space: pre-wrap;
+}
+.checkout:empty { display: none; }
+
+.own { margin: 1.8rem 0; padding-left: 1rem; border-left: 4px solid var(--orange); }
+.own > h3 { margin-top: 0; font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6rem .8rem; overflow: auto; font-size: .88rem; }
+
+.widget { margin: 1rem 0; }
+.widget select { font: inherit; padding: .15rem .3rem; }
+.fb { font-size: .93rem; margin-top: .25rem; }
+.fb.good { color: var(--ok); }
+.fb.bad { color: var(--bad); }
+td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
+td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
+.widget[data-kind="audit"] td:last-child { width: 50%; }
+.widget[data-kind="audit"] td.codeline { font-size: .82rem; }
+.summary-line { margin-top: .6rem; font-weight: 600; }
+blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
+
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 600px) {
+  .cell .row { grid-template-columns: 1fr; }
+  .gutter { text-align: left; padding-top: 0; }
+  .cell .buttons, .checkout { margin-left: 0; }
+}
+@media print {
+  .kernelbar, .cell .buttons { display: none; }
+  details { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="kernelbar" role="region" aria-label="Kernel controls">
+  <div class="inner">
+    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Cells run: <span class="state" id="run-count">0</span></span>
+    <span class="spacer"></span>
+    <button type="button" id="btn-vars">Show variables</button>
+    <button type="button" id="btn-restart">Restart kernel</button>
+  </div>
+  <pre id="vars-out" hidden></pre>
+</div>
+
+<main>
+<p class="course">GGIS 403 &middot; Module 8</p>
+<h1>Lab 8. Review of Visualization</h1>
+<hr class="head-rule">
+<p>Every map makes choices, and every choice says something to a reader. This lab is the interactive companion to your written overview and the last lab of the course. It reviews how symbols, color, classes, and text carry a map's message, and it prepares you for the final exam. You will compute the numbers behind several design rules, such as the contrast of two colors and the size of a proportional symbol, and then decide what a map claims and what it leaves out. Plan for two to three hours.</p>
+<p>All data are invented. The cells share one kernel, so run them in order. If you restart the kernel, run the earlier cells again.</p>
+<p class="note">Your edits are not saved. If you reload the page, every cell returns to its starting code. Nothing you type leaves your browser. The first run downloads Python and needs an internet connection. To move out of a code box with the keyboard, press Esc and then Tab.</p>
+<h2><span>Learning Objectives</span></h2>
+<p>By the end of this week you will be able to:</p>
+<ol>
+  <li>Critique a map by naming how its symbolization, color, and labeling serve or fail its audience. <em>(CLO 8)</em></li>
+  <li>Select a visual variable and color scheme for a data type and justify the choice. <em>(CLO 8)</em></li>
+  <li>Describe the changes that make a map accessible to readers with color vision deficiency or screen readers. <em>(CLO 8)</em></li>
+  <li>Explain in writing what a map claims and what it leaves out. <em>(CLO 8, CLO 3)</em></li>
+</ol>
+
+<table>
+  <thead><tr><th>Objective</th><th>Where you will practice it</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Sections 3, 5 and 6</td></tr>
+    <tr><td>2</td><td>Sections 1, 2 and 3</td></tr>
+    <tr><td>3</td><td>Sections 4 and 5</td></tr>
+    <tr><td>4</td><td>Section 6</td></tr>
+  </tbody>
+</table>
+
+<h2><span>New Vocabulary</span></h2>
+<dl class="vocab">
+  <dt>visual variable</dt><dd>a graphic property, such as position, size, shape, value, hue, or texture, used to encode data</dd>
+  <dt>symbolization</dt><dd>the choice of graphic marks to represent features and values</dd>
+  <dt>level of measurement</dt><dd>nominal, ordinal, interval, or ratio, which guides the choice of symbol</dd>
+  <dt>color ramp</dt><dd>an ordered set of colors, either sequential, diverging around a midpoint, or qualitative for categories</dd>
+  <dt>classification method</dt><dd>the rule for grouping values into map classes, such as equal interval, quantile, or natural breaks</dd>
+  <dt>proportional symbol map</dt><dd>a map that scales symbol size to a value</dd>
+  <dt>generalization</dt><dd>simplifying detail to suit the map scale and purpose</dd>
+  <dt>legend</dt><dd>the key that explains a map's symbols</dd>
+  <dt>color vision deficiency</dt><dd>reduced ability to distinguish certain colors, which affects many readers</dd>
+  <dt>alternative text</dt><dd>a written description of a graphic for readers who cannot see it</dd>
+  <dt>figure-ground</dt><dd>the visual separation of the mapped subject from its background</dd>
+</dl>
+
+<h2><span>1. Match the symbol to the data</span></h2>
+<p>A <strong>visual variable</strong> is a graphic property, such as position, size, shape, value (lightness), hue, or texture, that carries data. <strong>Symbolization</strong> is the choice of marks and variables to represent features and values. The <strong>level of measurement</strong> of the data guides that choice. Nominal data are categories with no order, such as land cover types. Ordinal data are ordered categories, such as low, medium, high. Interval and ratio data are numbers with equal steps, and ratio data also have a true zero.</p>
+<p>The rule of thumb is that the variable should carry the same kind of information as the data. Hue differs without ordering, so it suits categories. Lightness and size are ordered, so they suit amounts.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Choose the visual variable that fits each kind of data.</p>
+<div class="widget" data-kind="selects" data-label="data">
+  <table>
+    <thead><tr><th>Data</th><th>Best visual variable</th></tr></thead>
+    <tbody>
+      <tr data-answer="hue" data-why="The data are nominal. Hue differs without implying an order, so it fits categories."><td>Land cover type (forest, water, crop, urban)</td><td><select aria-label="data 1"><option value="">Choose</option><option value="hue">Hue, different colors</option><option value="value">Value, light to dark</option><option value="size">Size</option><option value="shape">Shape</option><option value="diverging">Diverging colors around zero</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="value" data-why="The data are numbers that order the counties. Lightness of a single hue carries order."><td>Median household income by county</td><td><select aria-label="data 2"><option value="">Choose</option><option value="hue">Hue, different colors</option><option value="value">Value, light to dark</option><option value="size">Size</option><option value="shape">Shape</option><option value="diverging">Diverging colors around zero</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="size" data-why="Population is a count. Scaling the symbol size to the value lets the reader compare amounts."><td>Population of cities, plotted as points</td><td><select aria-label="data 3"><option value="">Choose</option><option value="hue">Hue, different colors</option><option value="value">Value, light to dark</option><option value="size">Size</option><option value="shape">Shape</option><option value="diverging">Diverging colors around zero</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="shape" data-why="The data are nominal point types. Different shapes tell them apart without suggesting a rank."><td>Hospital, school, and fire station locations</td><td><select aria-label="data 4"><option value="">Choose</option><option value="hue">Hue, different colors</option><option value="value">Value, light to dark</option><option value="size">Size</option><option value="shape">Shape</option><option value="diverging">Diverging colors around zero</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="diverging" data-why="The data have a meaningful midpoint, zero change. A diverging scheme shows direction on either side."><td>Change in unemployment from last year, from large losses to large gains</td><td><select aria-label="data 5"><option value="">Choose</option><option value="hue">Hue, different colors</option><option value="value">Value, light to dark</option><option value="size">Size</option><option value="shape">Shape</option><option value="diverging">Diverging colors around zero</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>A <strong>color ramp</strong> is an ordered set of colors. A <em>sequential</em> ramp runs from light to dark for data that go from low to high. A <em>diverging</em> ramp has two hues that meet at a light midpoint, for data with a meaningful center such as zero or an average. A <em>qualitative</em> palette uses distinct hues of similar lightness, for categories. Using a rainbow for ordered data is the most common error, because the eye does not read hue as order.</p>
+
+<h2><span>2. Classes decide what the map shows</span></h2>
+<p>The <strong>classification method</strong> is the rule for grouping values into map classes. In Lab 4 you wrote equal interval and saw quantile. The same values can look quite different under each. Here you write the legend text that goes with a set of class breaks, which is where classification meets the reader.</p>
+<p>A good legend has labels that do not overlap and do not leave gaps. With breaks 0, 10, 20, 40, the classes are 0 up to but not including 10, 10 up to but not including 20, and 20 to 40, including 40 in the last class.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>legend_labels</code>. It takes the breaks, as a list that includes the minimum and maximum, and a unit, and returns one label for each class. The first classes read "0 to under 10 %", and the last class reads "20 to 40 %". Use the unit after a space.</p>
+<div class="cell" data-id="c2b" data-check="chk-c2b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="16" aria-label="Python code, cell c2b">
+def legend_labels(breaks, unit):
+    """Class labels for breaks that include the minimum and the maximum."""
+    labels = []
+    last = len(breaks) - 2
+    for i in range(len(breaks) - 1):
+        low, high = breaks[i], breaks[i + 1]
+        if i &lt; last:
+            # TODO: append f"{low} to under {high} {unit}"
+            pass
+        else:
+            # TODO: append f"{low} to {high} {unit}" for the final class
+            pass
+    return labels
+
+print(legend_labels([0, 10, 20, 40], "%"))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use <code>labels.append(f"{low} to under {high} {unit}")</code> in the first branch and <code>labels.append(f"{low} to {high} {unit}")</code> in the else branch.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c2b">def legend_labels(breaks, unit):
+    """Class labels for breaks that include the minimum and the maximum."""
+    labels = []
+    last = len(breaks) - 2
+    for i in range(len(breaks) - 1):
+        low, high = breaks[i], breaks[i + 1]
+        if i &lt; last:
+            labels.append(f"{low} to under {high} {unit}")
+        else:
+            labels.append(f"{low} to {high} {unit}")
+    return labels
+
+print(legend_labels([0, 10, 20, 40], "%"))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c2b">
+try:
+    got = legend_labels([0, 10, 20, 40], "%")
+    want = ["0 to under 10 %", "10 to under 20 %", "20 to 40 %"]
+    if got == want:
+        print("ok: three labels with no gaps or overlaps, and the last class includes its maximum.")
+    else:
+        print("fix: expected " + str(want) + " but got " + str(got) + ".")
+    g2 = legend_labels([5, 50], "people")
+    if g2 == ["5 to 50 people"]:
+        print("ok: a single class reads as the final class.")
+    else:
+        print("fix: with one class the label should be ['5 to 50 people']. Got " + str(g2) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Diagnose each legend.</p>
+<div class="widget" data-kind="selects" data-label="legends">
+  <table>
+    <thead><tr><th>Legend</th><th>Problem</th></tr></thead>
+    <tbody>
+      <tr data-answer="overlap" data-why="The value 10 appears in two classes, so a reader cannot tell where it belongs. The labels overlap."><td>Class labels read 0 to 10, 10 to 20, 20 to 40</td><td><select aria-label="legends 1"><option value="">Choose</option><option value="overlap">Overlapping classes</option><option value="gap">Gap between classes</option><option value="missing">Missing information</option><option value="sound">Sound</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="gap" data-why="The value 9.5 falls in no class. The labels leave a gap."><td>Class labels read 0 to 9, 10 to 19, 20 to 40 for data that can take values like 9.5</td><td><select aria-label="legends 2"><option value="">Choose</option><option value="overlap">Overlapping classes</option><option value="gap">Gap between classes</option><option value="missing">Missing information</option><option value="sound">Sound</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="sound" data-why="Every value belongs to exactly one class, and the last class includes its maximum."><td>Class labels read 0 to under 10, 10 to under 20, 20 to 40</td><td><select aria-label="legends 3"><option value="">Choose</option><option value="overlap">Overlapping classes</option><option value="gap">Gap between classes</option><option value="missing">Missing information</option><option value="sound">Sound</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="missing" data-why="A reader cannot tell what is mapped or in what unit. The legend is incomplete."><td>The legend shows colors but no title or unit</td><td><select aria-label="legends 4"><option value="">Choose</option><option value="overlap">Overlapping classes</option><option value="gap">Gap between classes</option><option value="missing">Missing information</option><option value="sound">Sound</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>3. Proportional symbols: area, not radius</span></h2>
+<p>A <strong>proportional symbol map</strong> scales symbol size to a value. The reader compares the areas of the circles, not the radii. If a city has four times the population of another, its circle should have four times the area. Because the area of a circle grows with the square of its radius, the radius must grow with the square root of the value.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>symbol_radius</code>. The largest value gets the largest radius, and every other symbol is scaled so that circle area is proportional to value.</p>
+<div class="cell" data-id="c3b" data-check="chk-c3b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="11" aria-label="Python code, cell c3b">
+import math
+
+def symbol_radius(value, max_value, max_radius):
+    """Radius for a circle whose area is proportional to value."""
+    # TODO: return max_radius times the square root of value / max_value
+    return 0
+
+cities = {"Alder": 400, "Birch": 100, "Cedar": 25}
+for name, pop in cities.items():
+    print(name, pop, round(symbol_radius(pop, 400, 20), 1))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use <code>max_radius * math.sqrt(value / max_value)</code>. A common mistake is to scale the radius directly, <code>max_radius * value / max_value</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c3b">import math
+
+def symbol_radius(value, max_value, max_radius):
+    """Radius for a circle whose area is proportional to value."""
+    return max_radius * math.sqrt(value / max_value)
+
+cities = {"Alder": 400, "Birch": 100, "Cedar": 25}
+for name, pop in cities.items():
+    print(name, pop, round(symbol_radius(pop, 400, 20), 1))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c3b">
+try:
+    a = symbol_radius(400, 400, 20)
+    b = symbol_radius(100, 400, 20)
+    c = symbol_radius(25, 400, 20)
+    if abs(a - 20) < 1e-9 and abs(b - 10) < 1e-9 and abs(c - 5) < 1e-9:
+        print("ok: radii are 20, 10 and 5 for values 400, 100 and 25.")
+    else:
+        print("fix: expected radii 20, 10 and 5 but got " + str(round(a, 2)) + ", " + str(round(b, 2)) + " and " + str(round(c, 2)) + ".")
+    area_ratio = (symbol_radius(400, 400, 20) ** 2) / (symbol_radius(100, 400, 20) ** 2)
+    if abs(area_ratio - 4) < 1e-9:
+        print("ok: a value four times larger has four times the circle area.")
+    else:
+        print("fix: the areas of the circles for 400 and 100 should differ by a factor of 4, not " + str(round(area_ratio, 2)) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<div class="cell" data-id="c3c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="5" aria-label="Python code, cell c3c">
+# What happens if the radius is scaled directly, instead of the area
+for name, pop in cities.items():
+    wrong_radius = 20 * pop / 400
+    print(f"{name}: {pop / 400:.3f} of the largest value, but {wrong_radius ** 2 / 400:.4f} of the largest circle area")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>When the radius is scaled directly, a city with one quarter of the population gets a circle with one sixteenth of the area, and the reader sees a much smaller place than the data show. Large values are exaggerated and small values shrink. The legend should show two or three sample circles with their values, so a reader can compare.</p>
+<p><strong>Generalization</strong> is the other half of symbol design. It is the simplifying of detail to suit the scale and purpose of the map. A coastline drawn for a world map would be unreadable if every inlet from a city map were kept, and the same coastline drawn for a city map would look blocky if it were simplified for the world. Deciding what to leave out is part of design.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Judge each choice in a proportional symbol map.</p>
+<div class="widget" data-kind="selects" data-label="choices">
+  <table>
+    <thead><tr><th>Choice</th><th>Assessment</th></tr></thead>
+    <tbody>
+      <tr data-answer="bad" data-why="The area then grows with the square of the value, so large places look much larger than they are."><td>Scale the circle radius directly in proportion to the value</td><td><select aria-label="choices 1"><option value="">Choose</option><option value="good">Good practice</option><option value="weak">Weak, avoid if possible</option><option value="bad">Misleading</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="good" data-why="The reader compares areas, so this keeps the visual difference in line with the data."><td>Scale the circle area in proportion to the value</td><td><select aria-label="choices 2"><option value="">Choose</option><option value="good">Good practice</option><option value="weak">Weak, avoid if possible</option><option value="bad">Misleading</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="good" data-why="Reference circles let the reader estimate values from sizes."><td>Include a legend with two or three reference circles</td><td><select aria-label="choices 3"><option value="">Choose</option><option value="good">Good practice</option><option value="weak">Weak, avoid if possible</option><option value="bad">Misleading</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="weak" data-why="The numbers are accurate, but the map no longer shows amounts at a glance. The size variable is wasted."><td>Draw every city at the same size and print the population beside it</td><td><select aria-label="choices 4"><option value="">Choose</option><option value="good">Good practice</option><option value="weak">Weak, avoid if possible</option><option value="bad">Misleading</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>4. Color and who can read it</span></h2>
+<p>Many readers see color differently. <strong>Color vision deficiency</strong> is reduced ability to distinguish certain colors, and it affects many readers, mostly men, and most often red and green. A map that relies on hue alone to separate two classes will fail them. The safest signal is a difference in lightness, because lightness survives where hue does not. Contrast is also what makes text and thin lines readable for everyone, in glare, on a projector, or in print.</p>
+<p>The Web Content Accessibility Guidelines measure the contrast between two colors as a ratio from 1 (identical) to 21 (black on white). Normal text should reach at least 4.5. Graphics and large text should reach at least 3. The calculation converts each color to a relative luminance, then divides the lighter luminance plus 0.05 by the darker plus 0.05.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>luminance</code>, which converts a hex color to relative luminance, and <code>contrast_ratio</code>, which compares two colors.</p>
+<div class="cell" data-id="c4b" data-check="chk-c4b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="22" aria-label="Python code, cell c4b">
+def channel(c):
+    """Linear value for one color channel between 0 and 1."""
+    return c / 12.92 if c &lt;= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+def luminance(hex_color):
+    """Relative luminance of a color such as '#13294b'."""
+    r = int(hex_color[1:3], 16) / 255
+    g = int(hex_color[3:5], 16) / 255
+    b = int(hex_color[5:7], 16) / 255
+    # TODO: return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    return 0
+
+def contrast_ratio(color_a, color_b):
+    """WCAG contrast ratio between two colors, from 1 to 21."""
+    la, lb = luminance(color_a), luminance(color_b)
+    # TODO: lighter and darker are the larger and smaller of la and lb;
+    # return (lighter + 0.05) / (darker + 0.05)
+    return 1
+
+print(round(contrast_ratio("#000000", "#ffffff"), 2))
+print(round(contrast_ratio("#cc0000", "#008000"), 2))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>For the luminance, <code>return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)</code>. For the ratio, <code>lighter = max(la, lb)</code> and <code>darker = min(la, lb)</code>, then <code>return (lighter + 0.05) / (darker + 0.05)</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c4b">def channel(c):
+    """Linear value for one color channel between 0 and 1."""
+    return c / 12.92 if c &lt;= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+def luminance(hex_color):
+    """Relative luminance of a color such as '#13294b'."""
+    r = int(hex_color[1:3], 16) / 255
+    g = int(hex_color[3:5], 16) / 255
+    b = int(hex_color[5:7], 16) / 255
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+def contrast_ratio(color_a, color_b):
+    """WCAG contrast ratio between two colors, from 1 to 21."""
+    la, lb = luminance(color_a), luminance(color_b)
+    lighter, darker = max(la, lb), min(la, lb)
+    return (lighter + 0.05) / (darker + 0.05)
+
+print(round(contrast_ratio("#000000", "#ffffff"), 2))
+print(round(contrast_ratio("#cc0000", "#008000"), 2))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c4b">
+try:
+    bw = contrast_ratio("#000000", "#ffffff")
+    if abs(bw - 21) < 0.01:
+        print("ok: black on white gives 21.")
+    else:
+        print("fix: black on white should give 21. Got " + str(round(bw, 2)) + ".")
+    if abs(contrast_ratio("#ffffff", "#000000") - 21) < 0.01:
+        print("ok: the order of the two colors does not matter.")
+    else:
+        print("fix: the ratio should be the same in either order, with the lighter color on top.")
+    rg = contrast_ratio("#cc0000", "#008000")
+    if abs(rg - 1.15) < 0.01:
+        print("ok: red and green of similar lightness give about 1.15, which is nearly no contrast.")
+    else:
+        print("fix: red #cc0000 against green #008000 should give about 1.15. Got " + str(round(rg, 2)) + ".")
+    ill = contrast_ratio("#13294b", "#ffffff")
+    if abs(ill - 14.52) < 0.02:
+        print("ok: dark blue on white gives about 14.5.")
+    else:
+        print("fix: #13294b on white should give about 14.52. Got " + str(round(ill, 2)) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>A bright red and a medium green look very different to many readers, and the ratio is 1.15, almost the same as no difference at all. For a reader who confuses red and green, the two are the same gray. Now test a few real pairs.</p>
+<div class="cell" data-id="c4c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="14" aria-label="Python code, cell c4c">
+pairs = [
+    ("Red and green, similar lightness",     "#cc0000", "#008000"),
+    ("Orange and teal, similar lightness",   "#d55e00", "#009e73"),
+    ("Blue and orange",                      "#0072b2", "#e69f00"),
+    ("Light yellow and dark red ramp ends",  "#fee5d9", "#a50f15"),
+    ("Gray text on white",                   "#999999", "#ffffff"),
+    ("Darker gray text on white",            "#767676", "#ffffff"),
+]
+
+for label, a, b in pairs:
+    ratio = contrast_ratio(a, b)
+    verdict = "fine for graphics" if ratio &gt;= 3 else "too close without another cue"
+    print(f"{label:&lt;38} {ratio:&gt;5.2f}  {verdict}")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>Three pairs that a designer would call very different in hue, red and green, orange and teal, and blue and orange, all fall below 3, and so does the pale gray text. The ramp ends and the darker gray text pass. A light-to-dark ramp passes easily, because a change in lightness is what the ramp is built on. When two classes must be told apart, make them differ in lightness as well as hue, or add a second cue, such as a pattern, a label, or a different symbol shape.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Decide whether each design choice works for readers with color vision deficiency or low contrast.</p>
+<div class="widget" data-kind="selects" data-label="choices">
+  <table>
+    <thead><tr><th>Design choice</th><th>Accessible?</th></tr></thead>
+    <tbody>
+      <tr data-answer="fail" data-why="The classes differ only in hue, which some readers cannot tell apart. Add a shape or lightness difference."><td>Two categories shown as red and green circles of the same size and lightness</td><td><select aria-label="choices 1"><option value="">Choose</option><option value="pass">Accessible</option><option value="fail">Fails some readers</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="pass" data-why="Lightness carries the order, and it survives color vision deficiency and grayscale printing."><td>A light-to-dark sequential ramp in one hue</td><td><select aria-label="choices 2"><option value="">Choose</option><option value="pass">Accessible</option><option value="fail">Fails some readers</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="fail" data-why="The contrast is below 3, so the legend is hard to read for many people and nearly invisible in print."><td>Pale gray text on a white background in the legend</td><td><select aria-label="choices 3"><option value="">Choose</option><option value="pass">Accessible</option><option value="fail">Fails some readers</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="pass" data-why="A second cue, shape or text, carries the meaning when hue does not."><td>Red and green circles that also differ in shape, with a label on each</td><td><select aria-label="choices 4"><option value="">Choose</option><option value="pass">Accessible</option><option value="fail">Fails some readers</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>5. Words for readers who cannot see the map</span></h2>
+<p><strong>Alternative text</strong> is a written description of a graphic for readers who use a screen reader or cannot load the image. A good one says what the map is for and what a sighted reader would take away from it. It does not repeat the caption, and it does not list every feature. For a complex map, give the takeaway in the short alternative text and put the full data in a table next to the map. The <strong>figure-ground</strong> relationship, the visual separation of the mapped subject from the background, matters to every reader, and a map with low figure-ground contrast is hard to read even without a visual impairment.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Tick the choices that fail readers who use screen readers or cannot see the color.</p>
+<div class="widget" data-kind="audit">
+  <table>
+    <thead><tr><th>Choice</th><th>What was done</th><th>Fails some readers?</th></tr></thead>
+    <tbody>
+      <tr data-fail="1" data-why="This says nothing. A screen reader user learns only that an image exists."><td class="num">1</td><td class="">Alt text: "Map."</td><td><label><input type="checkbox"> Fails</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="It names the kind of map, the topic, and the pattern a reader should take away. This is a good short description."><td class="num">2</td><td class="">Alt text: "Choropleth map of poverty rate by tract in the county. Rates are highest in the southeast and lowest in the northwest."</td><td><label><input type="checkbox"> Fails</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="It describes the look and not the meaning. A reader learns nothing about the data."><td class="num">3</td><td class="">Alt text: "Image of a map showing colors in many shades of blue, green, and red across the page."</td><td><label><input type="checkbox"> Fails</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="A screen reader reads both, so the reader hears the same words twice and still lacks the takeaway."><td class="num">4</td><td class="">Alt text: the same as the caption, repeated word for word</td><td><label><input type="checkbox"> Fails</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="This is good practice for complex maps. The table gives the full information in a form a screen reader can use."><td class="num">5</td><td class="">A data table of the values sits next to the map, and the alt text points to it</td><td><label><input type="checkbox"> Fails</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="Meaning carried only by color is lost to some readers. Add a label, a pattern, or a table."><td class="num">6</td><td class="">The only way to find the highest-risk area is to read it off a color on the map</td><td><label><input type="checkbox"> Fails</label><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my audit</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, write alternative text for one map you know, in no more than two sentences. Then write one sentence that says what a reader who only has the alternative text would still not know.</p>
+
+<h2><span>6. What the map claims and what it leaves out</span></h2>
+<p>Every map is an argument. Its title, classes, colors, and omissions tell a reader what to see. A critique names the claim the map makes, says which design choices make that claim persuasive, and points out what is left out. Below is a description of one map. Judge what the map supports.</p>
+<blockquote class="mapdesc"><p><strong>The map.</strong> A county map titled "Where the Danger Is". It shades each of 40 tracts by the count of reported break-ins last year, using five quantile classes in a red ramp, from pale pink to dark red. The legend has no title and no unit. The source line reads "Police data". The county's most populous tracts are the darkest.</p></blockquote>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Decide whether the map, as described, supports each statement.</p>
+<div class="widget" data-kind="selects" data-label="statements">
+  <table>
+    <thead><tr><th>Statement</th><th>Does the map support it?</th></tr></thead>
+    <tbody>
+      <tr data-answer="no" data-why="The map shows counts, not rates. Populous tracts have more break-ins simply because more households live there. Risk needs a denominator."><td>The darkest tracts are where residents are most at risk of break-ins</td><td><select aria-label="statements 1"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="yes" data-why="This is what the shading shows, subject to the class breaks and the reporting caveat."><td>The tracts differ in how many break-ins were reported</td><td><select aria-label="statements 2"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="yes" data-why="True of quantile classification. It also means a small difference at a break can change a tract&#x27;s color a lot."><td>Quantile classes put the same number of tracts in each color, so every color appears on the map</td><td><select aria-label="statements 3"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="The data are reported incidents. Areas where residents report less look safer than they are."><td>Break-ins that were never reported appear on the map</td><td><select aria-label="statements 4"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="The title makes a claim about danger. The data are police reports of one crime type, so the title goes beyond them."><td>The title "Where the Danger Is" is a neutral description of the data</td><td><select aria-label="statements 5"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, write a critique of the map above in six to eight sentences. Start with the claim it makes. Then name two design choices that help that claim look stronger than the data allow, and two things the map leaves out. Close with one change that would make the map more honest.</p>
+
+<h3>Reviewing for the final exam</h3>
+<p>The final exam draws on every module. Use this lab and your earlier labs to check that you can do each of the following without notes.</p>
+<ul>
+  <li>Explain, for a dataset you did not make, what makes a workflow reproducible and what a reader would need in order to repeat it (Modules 1 and 2).</li>
+  <li>Say which coordinate system fits a task and what goes wrong when layers do not match (Module 3).</li>
+  <li>Describe a distribution, find its outliers, and write what a dataset can and cannot support (Module 4).</li>
+  <li>Choose the spatial operation that answers a place question, and predict what it returns (Module 5).</li>
+  <li>Read a Moran's I value, a LISA map, and a choice of interpolation method (Module 6).</li>
+  <li>Read a spectral index and a confusion matrix, and say how training data shape a map (Module 7).</li>
+  <li>Critique a map for its symbols, color, classes, and accessibility, and say what it claims (this module).</li>
+</ul>
+<h2><span>Why this matters for next week</span></h2>
+<p>The final exam asks you to bring the whole course to bear on maps and analyses you have not seen. When you read one, ask the questions from each module. Where did the data come from, and are the layers aligned? What does the dataset support? Which operation was used and what does it return? How does the pattern change with scale? What do the colors and classes claim, and who can read them?</p>
+<h2><span>Reflection prompts for your written overview</span></h2>
+<p>Your lab submission is a short written overview with a reflection on your practice and learning. These prompts may help you start.</p>
+<ul>
+  <li>Choose one map from the news this week and say what it claims and what it leaves out.</li>
+  <li>Which design rule from this lab would have changed a map you made earlier in the course? What would you change?</li>
+  <li>What would you tell a classmate to check first when they review a map for accessibility?</li>
+</ul>
+<h2><span>If something goes wrong</span></h2>
+<ul>
+  <li><strong>NameError.</strong> A cell needs a variable or function from an earlier cell. Run the earlier cells again, in order.</li>
+  <li><strong>Python will not load.</strong> The page downloads Python from a public network the first time. Check your connection and try again. Some campus or home networks block the download.</li>
+  <li><strong>Your edits vanished.</strong> They are not saved. Copy any code you want to keep into your own notebook before you leave the page.</li>
+</ul>
+<footer>
+  <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. This is the last lab of the course.</p>
+</footer>
+
+</main>
+
+<script type="text/js-worker" id="worker-src">
+var py = null, ns = null, buf = '';
+function append(line) { buf += line + '\n'; }
+function newNamespace() {
+  if (ns) { try { ns.destroy(); } catch (e) {} }
+  ns = py.runPython('dict()');
+  ns.set('__name__', '__main__');
+}
+function tidy(err) {
+  var msg = String(err);
+  var i = msg.indexOf('File "<exec>"');
+  if (i > 0) { msg = 'Traceback (most recent call last):\n  ' + msg.slice(i); }
+  return msg.trim();
+}
+async function execute(code) {
+  var result;
+  try {
+    result = await py.runPythonAsync(code, { globals: ns });
+    if (result !== undefined && result !== null) {
+      if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
+      else { append(String(result)); }
+    }
+    return '';
+  } catch (err) {
+    return tidy(err);
+  } finally {
+    if (result && typeof result.destroy === 'function') { result.destroy(); }
+  }
+}
+onmessage = async function (e) {
+  var d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts(d.base + 'pyodide.js');
+      py = await loadPyodide({ indexURL: d.base });
+      py.setStdout({ batched: append });
+      py.setStderr({ batched: append });
+      newNamespace();
+      postMessage({ type: 'ready' });
+    } catch (err) { postMessage({ type: 'initError', error: String(err) }); }
+    return;
+  }
+  buf = '';
+  if (d.type === 'load') {
+    try { await py.loadPackagesFromImports(d.code); postMessage({ id: d.id, output: '', error: '' }); }
+    catch (err) { postMessage({ id: d.id, output: '', error: tidy(err) }); }
+  } else if (d.type === 'reset') {
+    newNamespace();
+    postMessage({ id: d.id, output: '', error: '' });
+  } else if (d.type === 'run') {
+    var e1 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e1 });
+  } else if (d.type === 'check') {
+    ns.set('_student_code', d.student);
+    var e2 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e2 });
+  } else if (d.type === 'vars') {
+    var listing = '';
+    try {
+      listing = py.runPython(
+        "import types\n" +
+        "'\\n'.join(k + '  (' + type(v).__name__ + ')  ' + repr(v)[:60] for k, v in sorted(globals().items()) if not k.startswith('_') and not isinstance(v, types.ModuleType))",
+        { globals: ns });
+    } catch (err) { listing = tidy(err); }
+    postMessage({ id: d.id, output: listing, error: '' });
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var worker = null, ready = false, starting = null, busy = false;
+  var msgId = 0, handlers = {}, execCount = 0;
+  var stateEl = document.getElementById('kernel-state');
+  var countEl = document.getElementById('run-count');
+
+  function setState(text, cls) { stateEl.textContent = text; stateEl.className = 'state ' + (cls || ''); }
+  function setBusy(on) {
+    busy = on;
+    var all = document.querySelectorAll('button.run, button.checkbtn, #btn-restart, #btn-vars');
+    for (var i = 0; i < all.length; i++) { all[i].disabled = on; }
+  }
+  function killWorker() {
+    if (worker) { worker.terminate(); }
+    worker = null; ready = false; starting = null;
+  }
+
+  function ensureKernel() {
+    if (ready) { return Promise.resolve(true); }
+    if (starting) { return starting; }
+    setState('starting Python (first run only)', 'busy');
+    starting = new Promise(function (resolve) {
+      var src = document.getElementById('worker-src').textContent;
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      var w;
+      try { w = new Worker(url); } catch (err) {
+        setState('could not start', 'err'); starting = null; resolve(false); return;
+      }
+      worker = w;
+      URL.revokeObjectURL(url);
+      var timer = setTimeout(function () {
+        killWorker(); setState('Python did not load', 'err'); resolve(false);
+      }, 120000);
+      w.onmessage = function (e) {
+        var d = e.data;
+        if (d.type === 'ready') { clearTimeout(timer); ready = true; starting = null; setState('idle'); resolve(true); }
+        else if (d.type === 'initError') { clearTimeout(timer); killWorker(); setState('Python could not load', 'err'); resolve(false); }
+        else if (d.id && handlers[d.id]) { handlers[d.id](d); }
+      };
+      w.onerror = function () { clearTimeout(timer); killWorker(); setState('could not start', 'err'); resolve(false); };
+      w.postMessage({ type: 'init', base: BASE });
+    });
+    return starting;
+  }
+
+  function send(msg, limitMs) {
+    return new Promise(function (resolve) {
+      var id = ++msgId;
+      msg.id = id;
+      var t = setTimeout(function () {
+        delete handlers[id];
+        killWorker();
+        setState('restarted after a timeout', 'err');
+        resetLabels();
+        resolve({ output: '', error: 'This cell ran for more than ' + (limitMs / 1000) + ' seconds, so the kernel was restarted. Look for a loop that never ends. Variables from earlier cells are gone.', killed: true });
+      }, limitMs);
+      handlers[id] = function (d) { clearTimeout(t); delete handlers[id]; resolve(d); };
+      worker.postMessage(msg);
+    });
+  }
+
+  var NOLOAD = 'Python could not load. Check your internet connection, then run the cell again.';
+
+  function runCode(code) {
+    return ensureKernel().then(function (ok) {
+      if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
+      setState('running', 'busy');
+      var needsLoad = /^\s*(import|from)\s/m.test(code);
+      var first = needsLoad ? send({ type: 'load', code: code }, 120000) : Promise.resolve({});
+      return first.then(function (l) {
+        if (l.killed) { return l; }
+        return send({ type: 'run', code: code }, 15000);
+      }).then(function (res) {
+        if (ready) { setState('idle'); }
+        return res;
+      });
+    });
+  }
+
+  function resetLabels() {
+    execCount = 0; countEl.textContent = '0';
+    var labels = document.querySelectorAll('.in-label');
+    for (var i = 0; i < labels.length; i++) { labels[i].textContent = 'In [ ]:'; }
+  }
+
+  function showOutput(cell, res) {
+    var out = cell.querySelector('.out');
+    var text = res.output || '';
+    if (res.error) { text += (text ? '\n' : '') + res.error; }
+    if (!text) { text = '(No output. Use print() to display a value.)'; }
+    out.textContent = text;
+    out.className = 'out' + (res.error ? ' err' : '');
+  }
+
+  function numberCell(cell) {
+    execCount++;
+    countEl.textContent = String(execCount);
+    cell.querySelector('.in-label').textContent = 'In [' + execCount + ']:';
+  }
+
+  function runCell(cell, withCheck) {
+    if (busy) { return; }
+    setBusy(true);
+    var ta = cell.querySelector('textarea');
+    var out = cell.querySelector('.out');
+    var chk = cell.querySelector('.checkout');
+    out.textContent = 'Running...'; out.className = 'out empty';
+    if (chk) { chk.textContent = ''; }
+    var code = ta.value;
+    runCode(code).then(function (res) {
+      if (!res.killed || res.output) { numberCell(cell); }
+      showOutput(cell, res);
+      if (withCheck && !res.error && chk) {
+        var src = document.getElementById(cell.getAttribute('data-check')).textContent;
+        return send({ type: 'check', code: src, student: code }, 15000).then(function (cr) {
+          chk.textContent = 'Check\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+        });
+      } else if (withCheck && res.error && chk) {
+        chk.textContent = 'Check\nRun your code without errors first, then check it again.';
+      }
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  /* wire up cells */
+  var cells = document.querySelectorAll('.cell');
+  Array.prototype.forEach.call(cells, function (cell) {
+    var ta = cell.querySelector('textarea');
+    ta.setAttribute('spellcheck', 'false');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.dataset.start = ta.value;
+    var lines = ta.value.split('\n').length;
+    ta.rows = Math.max(2, Math.min(24, lines));
+    var releaseTab = false;
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { releaseTab = true; return; }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        if (releaseTab) { releaseTab = false; return; }
+        e.preventDefault();
+        ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
+        return;
+      }
+      releaseTab = false;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!cell.getAttribute('data-group')) { runCell(cell, false); }
+      }
+    });
+    var run = cell.querySelector('button.run');
+    if (run) { run.addEventListener('click', function () { runCell(cell, false); }); }
+    var chk = cell.querySelector('button.checkbtn');
+    if (chk) { chk.addEventListener('click', function () { runCell(cell, true); }); }
+    var reset = cell.querySelector('button.reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out');
+        out.textContent = 'Output appears here.'; out.className = 'out empty';
+        var c = cell.querySelector('.checkout'); if (c) { c.textContent = ''; }
+      });
+    }
+  });
+
+  /* kernel bar */
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    var done = function () { resetLabels(); setState(ready ? 'restarted, idle' : 'not started'); setBusy(false); };
+    if (!ready) { done(); return; }
+    send({ type: 'reset' }, 15000).then(done, done);
+  });
+  document.getElementById('btn-vars').addEventListener('click', function () {
+    var box = document.getElementById('vars-out');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!ready) { box.textContent = 'The kernel has not started yet. Run a cell first.'; box.hidden = false; return; }
+    if (busy) { return; }
+    setBusy(true);
+    send({ type: 'vars' }, 15000).then(function (d) {
+      box.textContent = d.output ? d.output : '(The kernel holds no variables.)';
+      box.hidden = false; setBusy(false);
+    });
+  });
+
+  /* run-all-twice groups */
+  function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
+  Array.prototype.forEach.call(document.querySelectorAll('.finalgroup'), function (g) {
+    var gcells = Array.prototype.slice.call(g.querySelectorAll('.cell[data-group]'));
+    var result = g.querySelector('.group-result');
+    var checkId = g.getAttribute('data-check');
+    function onePass() {
+      var outputs = [];
+      return send({ type: 'reset' }, 15000).then(function () {
+        var chain = Promise.resolve({ stopped: false });
+        gcells.forEach(function (cell, idx) {
+          chain = chain.then(function (state) {
+            if (state.stopped) { return state; }
+            return runCode(cell.querySelector('textarea').value).then(function (res) {
+              numberCell(cell); showOutput(cell, res);
+              outputs.push(res.output || '');
+              if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+              return state;
+            });
+          });
+        });
+        return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
+      });
+    }
+    g.querySelector('.run-all').addEventListener('click', function () {
+      if (busy) { return; }
+      setBusy(true);
+      result.textContent = 'Running...';
+      ensureKernel().then(function (ok) {
+        if (!ok) { result.textContent = NOLOAD; return; }
+        resetLabels();
+        return onePass().then(function (first) {
+          if (first.stopped) {
+            result.textContent = 'The run stopped at cell ' + first.at + ' of ' + gcells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+            return;
+          }
+          return onePass().then(function (second) {
+            if (second.stopped) { result.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+            var msg;
+            if (first.text === second.text) {
+              msg = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+            } else {
+              msg = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+            }
+            if (!checkId) { result.textContent = msg; return; }
+            var src = document.getElementById(checkId).textContent;
+            return send({ type: 'check', code: src, student: '' }, 15000).then(function (cr) {
+              result.textContent = msg + '\n\nCheck\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+            });
+          });
+        });
+      }).then(function () { setBusy(false); }, function () { setBusy(false); });
+    });
+    g.querySelector('.reset-all').addEventListener('click', function () {
+      gcells.forEach(function (cell) {
+        var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+      });
+      result.textContent = '';
+    });
+  });
+
+  /* selection widgets and the audit widget */
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="selects"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var right = 0, answered = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+        if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+        answered++;
+        var good = sel.value === row.getAttribute('data-answer');
+        if (good) { right++; }
+        fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+        fb.className = 'fb ' + (good ? 'good' : 'bad');
+      });
+      var sum = w.querySelector('.summary-line');
+      if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + (w.getAttribute('data-label') || 'items') + ' first. You have answered ' + answered + '.'; }
+      else { sum.textContent = right + ' of ' + rows.length + ' match.'; }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="audit"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var caught = 0, extra = 0, failTotal = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var box = row.querySelector('input'), fb = row.querySelector('.fb');
+        var fails = row.getAttribute('data-fail') === '1';
+        if (fails) { failTotal++; }
+        var why = row.getAttribute('data-why');
+        if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+        else if (fails && !box.checked) { fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+        else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+        else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+      });
+      w.querySelector('.summary-line').textContent = 'You flagged ' + caught + ' of ' + failTotal + ' correct lines and ' + extra + ' line(s) that should have been left alone.';
+    });
+  });
+})();
+</script>
+</body>
+</html>

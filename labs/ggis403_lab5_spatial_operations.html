@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGIS 403 Lab 5. Spatial Operations</title>
+<style>
+:root {
+  --blue: #13294b;
+  --orange: #ff5f05;
+  --hilite: #ffe1cf;
+  --text: #222;
+  --muted: #555;
+  --rule: #c9c9c9;
+  --code-bg: #f6f6f3;
+  --ok: #1e6b35;
+  --bad: #9c2a14;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible,
+input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.kernelbar {
+  position: sticky; top: 0; z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.kernelbar .inner {
+  max-width: 52rem; margin: 0 auto; padding: .45rem 1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center;
+}
+.kernelbar .spacer { flex: 1; }
+.kernelbar .state { font-family: Consolas, Menlo, monospace; font-size: .85rem; }
+#kernel-state.busy { color: #8a4b00; }
+#kernel-state.err { color: var(--bad); }
+#vars-out {
+  max-width: 52rem; margin: 0 auto; padding: 0 1rem .5rem;
+  font-family: Consolas, Menlo, monospace; font-size: .85rem; white-space: pre-wrap;
+  max-height: 9rem; overflow: auto;
+}
+
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--blue); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: .2rem 0 .6rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; }
+h2 span { background: var(--hilite); padding: .1rem .45rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.course { margin: 0; color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.head-rule { border: 0; border-top: 3px solid var(--orange); width: 5rem; margin: 1rem 0 1.2rem; }
+
+p { margin: .7rem 0; }
+ul, ol { margin: .6rem 0; padding-left: 1.5rem; }
+li { margin: .25rem 0; }
+code, .mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .92em; }
+p code, li code, td code { background: #eeeeea; padding: 0 .25rem; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0 0; }
+
+table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .97rem; }
+th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #efefef; font-weight: 600; }
+
+dl.vocab { margin: .6rem 0; }
+dl.vocab dt { font-weight: 700; margin-top: .55rem; }
+dl.vocab dd { margin: 0 0 0 1.2rem; }
+
+.note { color: var(--muted); font-size: .95rem; border-left: 2px solid var(--rule); padding-left: .8rem; }
+
+/* notebook-style cells */
+.cell { margin: 1.2rem 0; }
+.cell .row { display: grid; grid-template-columns: 4.6rem 1fr; gap: .5rem; }
+.gutter { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); padding-top: .55rem; text-align: right; }
+.cell textarea {
+  display: block; width: 100%;
+  font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
+  color: #1b1b1b; background: var(--code-bg);
+  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
+}
+.cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+button {
+  font: inherit; font-size: .88rem; cursor: pointer;
+  border: 1px solid var(--blue); background: #fff; color: var(--blue);
+  padding: .2rem .7rem; border-radius: 2px;
+}
+button.run { background: var(--blue); color: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.out {
+  margin: .35rem 0 0; padding: .4rem .7rem; min-height: 1.9rem;
+  font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: 4px solid transparent; background: #fff;
+}
+.out.empty { color: var(--muted); font-family: inherit; font-style: italic; }
+.out.err { color: var(--bad); border-left-color: var(--bad); }
+.checkout {
+  margin: .4rem 0 0 5.1rem; padding: .4rem .7rem; font-size: .93rem;
+  border-left: 4px solid var(--orange); background: #fff8f3; white-space: pre-wrap;
+}
+.checkout:empty { display: none; }
+
+.own { margin: 1.8rem 0; padding-left: 1rem; border-left: 4px solid var(--orange); }
+.own > h3 { margin-top: 0; font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6rem .8rem; overflow: auto; font-size: .88rem; }
+
+.widget { margin: 1rem 0; }
+.widget select { font: inherit; padding: .15rem .3rem; }
+.fb { font-size: .93rem; margin-top: .25rem; }
+.fb.good { color: var(--ok); }
+.fb.bad { color: var(--bad); }
+td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
+td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
+.widget[data-kind="audit"] td:last-child { width: 50%; }
+.widget[data-kind="audit"] td.codeline { font-size: .82rem; }
+.summary-line { margin-top: .6rem; font-weight: 600; }
+blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
+
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 600px) {
+  .cell .row { grid-template-columns: 1fr; }
+  .gutter { text-align: left; padding-top: 0; }
+  .cell .buttons, .checkout { margin-left: 0; }
+}
+@media print {
+  .kernelbar, .cell .buttons { display: none; }
+  details { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="kernelbar" role="region" aria-label="Kernel controls">
+  <div class="inner">
+    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Cells run: <span class="state" id="run-count">0</span></span>
+    <span class="spacer"></span>
+    <button type="button" id="btn-vars">Show variables</button>
+    <button type="button" id="btn-restart">Restart kernel</button>
+  </div>
+  <pre id="vars-out" hidden></pre>
+</div>
+
+<main>
+<p class="course">GGIS 403 &middot; Module 5</p>
+<h1>Lab 5. Spatial Operations</h1>
+<hr class="head-rule">
+<p>A spatial operation answers a question about place: which features fall inside this boundary, which lie within a set distance of that one, how much of this area overlaps with that area. This lab is the interactive companion to your written overview. You will write the core of several operations yourself, in plain Python, on a small invented map, so that you can see what the geometry libraries do when you call them in Assignment 5. Plan for two to three hours.</p>
+<p>The map is a county of four townships laid out as a two by two block, with twelve trail counters scattered across it. All coordinates are in meters on a flat grid, so distances and areas come out in meters and square meters. The cells share one kernel, so run them in order. If you restart the kernel, run the earlier cells again.</p>
+<p class="note">Your edits are not saved. If you reload the page, every cell returns to its starting code. Nothing you type leaves your browser. The first run downloads Python and needs an internet connection. To move out of a code box with the keyboard, press Esc and then Tab.</p>
+<p>Last week you described the data. This week you combine layers by location, which means every result now depends on where each feature sits and on the units of the coordinates.</p>
+
+<h2><span>Learning Objectives</span></h2>
+<p>By the end of this week you will be able to:</p>
+<ol>
+  <li>Select the spatial operation that answers a stated place-based question. <em>(CLO 4)</em></li>
+  <li>Sequence a chain of spatial operations for a question and justify the order of the steps. <em>(CLO 4, CLO 2)</em></li>
+  <li>Predict the geometry and attribute table that an operation will return before running it. <em>(CLO 4)</em></li>
+  <li>Explain how the coordinate system and data quality affect the result of an operation. <em>(CLO 4, CLO 2)</em></li>
+</ol>
+
+<table>
+  <thead><tr><th>Objective</th><th>Where you will practice it</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Sections 2 and 3</td></tr>
+    <tr><td>2</td><td>Sections 5 and 6</td></tr>
+    <tr><td>3</td><td>Sections 1, 4 and 5</td></tr>
+    <tr><td>4</td><td>Sections 3 and 6</td></tr>
+  </tbody>
+</table>
+
+<h2><span>New Vocabulary</span></h2>
+<dl class="vocab">
+  <dt>spatial relationship</dt><dd>how features are positioned relative to one another, such as within, touching, or overlapping</dd>
+  <dt>spatial predicate</dt><dd>a test of a spatial relationship, such as intersects, contains, or within</dd>
+  <dt>spatial join</dt><dd>attaching attributes from one layer to another by location instead of a shared key</dd>
+  <dt>overlay</dt><dd>combining layers to create a new layer from their shared geography</dd>
+  <dt>intersection</dt><dd>an overlay that keeps only the area where layers coincide</dd>
+  <dt>union</dt><dd>an overlay that keeps the combined area of the layers</dd>
+  <dt>buffer</dt><dd>a zone drawn at a fixed distance around a feature</dd>
+  <dt>clip</dt><dd>cutting a layer to the boundary of another layer</dd>
+  <dt>dissolve</dt><dd>merging adjacent features that share an attribute value into one</dd>
+  <dt>centroid</dt><dd>the geometric center of a polygon</dd>
+</dl>
+
+<h2><span>1. A spatial relationship is a yes or no test</span></h2>
+<p>A <strong>spatial relationship</strong> describes how features sit relative to one another. A <strong>spatial predicate</strong> turns that relationship into a test that returns true or false: does this point fall within that polygon, does this line intersect that one. Everything else in this lab is built from predicates.</p>
+<p>Here is the map. Each township is a rectangle written as (xmin, ymin, xmax, ymax). Each counter is a point written as (x, y).</p>
+<div class="cell" data-id="c1">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="15" aria-label="Python code, cell c1">
+townships = {
+    "A": (0,    0,    4000, 3000),
+    "B": (4000, 0,    8000, 3000),
+    "C": (0,    3000, 4000, 6000),
+    "D": (4000, 3000, 8000, 6000),
+}
+
+counters = {
+    "P01": (500, 500),   "P02": (3900, 2900), "P03": (4000, 1500), "P04": (4500, 1000),
+    "P05": (7000, 2500), "P06": (1500, 3500), "P07": (3000, 5500), "P08": (4100, 3100),
+    "P09": (6000, 5000), "P10": (7900, 5900), "P11": (2000, 3000), "P12": (9000, 1000),
+}
+
+print(len(townships), "townships,", len(counters), "counters")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>Two counters, P03 and P11, sit exactly on a township boundary. Whether a point on an edge is inside is a decision the software makes for you, and it changes counts. In the exercise, you will write the test both ways.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>point_in_rect</code>. With <code>closed=True</code> a point on the edge counts as inside. With <code>closed=False</code> the right and top edges are left out, so each point belongs to exactly one rectangle.</p>
+<div class="cell" data-id="c1b" data-check="chk-c1b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="13" aria-label="Python code, cell c1b">
+def point_in_rect(pt, rect, closed=False):
+    """Is the point inside the rectangle (xmin, ymin, xmax, ymax)?"""
+    x, y = pt
+    xmin, ymin, xmax, ymax = rect
+    if closed:
+        # TODO: return True when xmin &lt;= x &lt;= xmax and ymin &lt;= y &lt;= ymax
+        return False
+    # TODO: return True when xmin &lt;= x &lt; xmax and ymin &lt;= y &lt; ymax
+    return False
+
+for name, rect in townships.items():
+    print(name, point_in_rect(counters["P03"], rect, True), point_in_rect(counters["P03"], rect, False))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Python lets you chain comparisons: <code>xmin &lt;= x &lt;= xmax and ymin &lt;= y &lt;= ymax</code>. For the half-open case change the two upper comparisons to <code>&lt;</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c1b">def point_in_rect(pt, rect, closed=False):
+    """Is the point inside the rectangle (xmin, ymin, xmax, ymax)?"""
+    x, y = pt
+    xmin, ymin, xmax, ymax = rect
+    if closed:
+        return xmin &lt;= x &lt;= xmax and ymin &lt;= y &lt;= ymax
+    return xmin &lt;= x &lt; xmax and ymin &lt;= y &lt; ymax
+
+for name, rect in townships.items():
+    print(name, point_in_rect(counters["P03"], rect, True), point_in_rect(counters["P03"], rect, False))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c1b">
+r = (0, 0, 10, 10)
+tests = [((5, 5), True, True), ((10, 5), True, False), ((0, 0), True, True), ((10, 10), True, False), ((11, 5), False, False), ((5, -1), False, False)]
+bad = []
+try:
+    for pt, c, o_ in tests:
+        if point_in_rect(pt, r, True) != c:
+            bad.append("closed " + str(pt))
+        if point_in_rect(pt, r, False) != o_:
+            bad.append("half-open " + str(pt))
+    if not bad:
+        print("ok: all twelve edge and interior tests pass.")
+    else:
+        print("fix: wrong answer for " + bad[0] + ".")
+    n_closed = sum(point_in_rect(counters["P03"], t, True) for t in townships.values())
+    n_open = sum(point_in_rect(counters["P03"], t, False) for t in townships.values())
+    if n_closed == 2 and n_open == 1:
+        print("ok: P03 sits in two townships when edges count, and in one when they do not.")
+    else:
+        print("fix: P03 should fall in 2 townships with closed=True and 1 with closed=False. Got " + str(n_closed) + " and " + str(n_open) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<p>Rectangles are easy. Most real boundaries are irregular polygons, and for those the usual test is the <em>ray casting</em> method: draw a ray from the point toward the right and count how many polygon edges it crosses. An odd count means inside. The exercise below completes the crossing test.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>point_in_polygon</code>. The loop visits each edge from <code>(x1, y1)</code> to <code>(x2, y2)</code>. An edge is crossed by a rightward ray when it spans the point's y value and the crossing lies to the right of the point.</p>
+<div class="cell" data-id="c1c" data-check="chk-c1c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="18" aria-label="Python code, cell c1c">
+def point_in_polygon(pt, poly):
+    """Ray casting: True when the point is inside the polygon (list of vertices)."""
+    x, y = pt
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        spans = (y1 &gt; y) != (y2 &gt; y)
+        # TODO: when spans is true, compute x_cross, the x value where the edge
+        # meets height y: x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+        # and flip inside when x &lt; x_cross
+        pass
+    return inside
+
+L_shape = [(0, 0), (6, 0), (6, 2), (2, 2), (2, 6), (0, 6)]
+print(point_in_polygon((1, 1), L_shape), point_in_polygon((4, 4), L_shape))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Inside the loop: <code>if spans:</code> then <code>x_cross = x1 + (y - y1) * (x2 - x1) / (y2 - y1)</code>, then <code>if x &lt; x_cross: inside = not inside</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c1c">def point_in_polygon(pt, poly):
+    """Ray casting: True when the point is inside the polygon (list of vertices)."""
+    x, y = pt
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        spans = (y1 &gt; y) != (y2 &gt; y)
+        if spans:
+            x_cross = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if x &lt; x_cross:
+                inside = not inside
+    return inside
+
+L_shape = [(0, 0), (6, 0), (6, 2), (2, 2), (2, 6), (0, 6)]
+print(point_in_polygon((1, 1), L_shape), point_in_polygon((4, 4), L_shape))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c1c">
+L = [(0, 0), (6, 0), (6, 2), (2, 2), (2, 6), (0, 6)]
+tests = [((1, 1), True), ((4, 1), True), ((1, 5), True), ((4, 4), False), ((3, 3), False), ((7, 1), False)]
+try:
+    wrong = [(p, e) for p, e in tests if point_in_polygon(p, L) != e]
+    if not wrong:
+        print("ok: all six points are classified correctly, including the notch of the L.")
+    else:
+        print("fix: the point " + str(wrong[0][0]) + " should give " + str(wrong[0][1]) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<p>The point (4, 4) sits in the notch of the L, inside its bounding box but outside the polygon. A bounding box test would have said yes. That is why libraries test the real geometry.</p>
+
+<h2><span>2. Choosing the operation that answers the question</span></h2>
+<p>Most mistakes in spatial work are not coding mistakes. They are the wrong operation for the question. A <strong>spatial join</strong> attaches attributes from one layer to another by location. A <strong>buffer</strong> draws a zone at a fixed distance. A <strong>clip</strong> cuts one layer to the boundary of another. An <strong>intersection</strong> keeps only where layers coincide, while a <strong>union</strong> keeps the combined area. A <strong>dissolve</strong> merges neighbors that share an attribute value, and a <strong>centroid</strong> reduces a polygon to its geometric center.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Choose the operation that answers each question.</p>
+<div class="widget" data-kind="selects" data-label="questions">
+  <table>
+    <thead><tr><th>Question</th><th>Operation</th></tr></thead>
+    <tbody>
+      <tr data-answer="join" data-why="You want an attribute (the township name) attached to each point by location. That is a spatial join."><td>Which township does each trail counter sit in?</td><td><select aria-label="questions 1"><option value="">Choose</option><option value="join">Spatial join</option><option value="buffer">Buffer</option><option value="clip">Clip</option><option value="intersect">Intersection</option><option value="dissolve">Dissolve</option><option value="centroid">Centroid</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="buffer" data-why="A zone at a fixed distance, then a test of which points fall inside it, is a buffer."><td>Which counters are within 1,500 m of the trailhead?</td><td><select aria-label="questions 2"><option value="">Choose</option><option value="join">Spatial join</option><option value="buffer">Buffer</option><option value="clip">Clip</option><option value="intersect">Intersection</option><option value="dissolve">Dissolve</option><option value="centroid">Centroid</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="clip" data-why="You are cutting the park layer to the shape of the county, which is a clip."><td>What does the park cover inside the county boundary, and nothing outside it?</td><td><select aria-label="questions 3"><option value="">Choose</option><option value="join">Spatial join</option><option value="buffer">Buffer</option><option value="clip">Clip</option><option value="intersect">Intersection</option><option value="dissolve">Dissolve</option><option value="centroid">Centroid</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="intersect" data-why="You need the area where two polygon layers coincide, township by township. That is an intersection."><td>How much of each township does the park overlap?</td><td><select aria-label="questions 4"><option value="">Choose</option><option value="join">Spatial join</option><option value="buffer">Buffer</option><option value="clip">Clip</option><option value="intersect">Intersection</option><option value="dissolve">Dissolve</option><option value="centroid">Centroid</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="dissolve" data-why="Features that share an attribute value are merged into one feature. That is a dissolve."><td>Merge parcels into one zone per land-use class</td><td><select aria-label="questions 5"><option value="">Choose</option><option value="join">Spatial join</option><option value="buffer">Buffer</option><option value="clip">Clip</option><option value="intersect">Intersection</option><option value="dissolve">Dissolve</option><option value="centroid">Centroid</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="centroid" data-why="A polygon reduced to one representative point is a centroid."><td>Place one label point in each township</td><td><select aria-label="questions 6"><option value="">Choose</option><option value="join">Spatial join</option><option value="buffer">Buffer</option><option value="clip">Clip</option><option value="intersect">Intersection</option><option value="dissolve">Dissolve</option><option value="centroid">Centroid</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, pick one of the six questions and write the same question in a different way, one that would call for a different operation. Say what changed.</p>
+
+<h2><span>3. Buffers, distance, and the units of your coordinates</span></h2>
+<p>A buffer is a distance test. A point is inside the buffer of a center when its distance to the center is no more than the radius. On a flat grid in meters, that is the Pythagorean distance. The trailhead sits at (4000, 3000), where the four townships meet.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>within_buffer</code>, which tests one point, and <code>count_within</code>, which counts how many counters fall inside the buffer.</p>
+<div class="cell" data-id="c3b" data-check="chk-c3b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="16" aria-label="Python code, cell c3b">
+import math
+
+def within_buffer(pt, center, radius):
+    """True when the point is no farther than radius from center."""
+    # TODO: return the comparison of the straight-line distance to radius
+    return False
+
+def count_within(points, center, radius):
+    """Count how many points in the dictionary lie within the buffer."""
+    # TODO: count the points for which within_buffer is true
+    return 0
+
+trailhead = (4000, 3000)
+print(count_within(counters, trailhead, 1500))
+print(count_within(counters, trailhead, 2500))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use <code>math.dist(pt, center) &lt;= radius</code>. In <code>count_within</code>, add up <code>within_buffer(p, center, radius)</code> over <code>points.values()</code>, since true counts as 1.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c3b">import math
+
+def within_buffer(pt, center, radius):
+    """True when the point is no farther than radius from center."""
+    return math.dist(pt, center) &lt;= radius
+
+def count_within(points, center, radius):
+    """Count how many points in the dictionary lie within the buffer."""
+    return sum(within_buffer(p, center, radius) for p in points.values())
+
+trailhead = (4000, 3000)
+print(count_within(counters, trailhead, 1500))
+print(count_within(counters, trailhead, 2500))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c3b">
+try:
+    tests = [(((0, 0)), (0, 0), 1, True), ((3, 4), (0, 0), 5, True), ((3, 4), (0, 0), 4.9, False), ((10, 0), (0, 0), 5, False)]
+    wrong = [t for t in tests if within_buffer(t[0], t[1], t[2]) != t[3]]
+    if not wrong:
+        print("ok: within_buffer is right, including a point exactly on the edge.")
+    else:
+        print("fix: within_buffer" + str(wrong[0][:3]) + " should be " + str(wrong[0][3]) + ".")
+    a, b = count_within(counters, (4000, 3000), 1500), count_within(counters, (4000, 3000), 2500)
+    if (a, b) == (3, 5):
+        print("ok: 3 counters within 1,500 m and 5 within 2,500 m of the trailhead.")
+    else:
+        print("fix: expected 3 and 5 counters but got " + str(a) + " and " + str(b) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>Now the trap. This only works because the coordinates are in meters. If the same data were stored as longitude and latitude, a distance of 1,500 would mean 1,500 degrees, which is wider than the planet. And even a small number of degrees does not mean a fixed distance on the ground. Compare one hundredth of a degree in each direction at 40 degrees north.</p>
+<div class="cell" data-id="c3c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="9" aria-label="Python code, cell c3c">
+import math
+
+lat = 40
+meters_per_degree_lat = 111320
+meters_per_degree_lon = 111320 * math.cos(math.radians(lat))
+
+print(f"0.01 degree of latitude  = {0.01 * meters_per_degree_lat:.0f} m")
+print(f"0.01 degree of longitude = {0.01 * meters_per_degree_lon:.0f} m")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>A "circle" of 0.01 degrees drawn on unprojected data is really an ellipse, taller than it is wide. The buffer is not even the same shape in every direction, and it changes shape with latitude. This is why you reproject to a projected system in meters before any buffer, as you practiced in Lab 3.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Decide whether each setup is ready for a spatial operation.</p>
+<div class="widget" data-kind="selects" data-label="setups">
+  <table>
+    <thead><tr><th>Setup</th><th>Will the operation behave?</th></tr></thead>
+    <tbody>
+      <tr data-answer="fine" data-why="The units are meters, so 500 means 500 meters."><td>A buffer of 500 on layers stored in a projected system in meters</td><td><select aria-label="setups 1"><option value="">Choose</option><option value="fine">Yes, it is sound</option><option value="bad">No, fix the coordinates first</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="bad" data-why="The units are degrees. The buffer is far too large and not circular on the ground."><td>A buffer of 500 on layers stored as longitude and latitude</td><td><select aria-label="setups 2"><option value="">Choose</option><option value="fine">Yes, it is sound</option><option value="bad">No, fix the coordinates first</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="bad" data-why="The layers do not share a coordinate system, so points will fall in the wrong places or nowhere. Reproject one to match the other first."><td>Counting points in a township when the points are in EPSG:4326 and the township is in EPSG:26916</td><td><select aria-label="setups 3"><option value="">Choose</option><option value="fine">Yes, it is sound</option><option value="bad">No, fix the coordinates first</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="fine" data-why="The layers align and the units are meters, so the operation can go ahead."><td>Joining two layers that are both in the same projected system in meters</td><td><select aria-label="setups 4"><option value="">Choose</option><option value="fine">Yes, it is sound</option><option value="bad">No, fix the coordinates first</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>4. Counting by location: the spatial join</span></h2>
+<p>A spatial join attaches information by location, not by a shared key. The most common version counts points in polygons. You loop over the counters and decide which township each one belongs to. Because you wrote the edge rule in Section 1, you can choose it on purpose.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>count_by_zone</code>. It returns a dictionary with one count for each township, in the order of the dictionary. Use <code>point_in_rect</code> from Section 1 with the edge rule given by <code>closed</code>. Run the Section 1 exercise cell first.</p>
+<div class="cell" data-id="c4b" data-check="chk-c4b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="12" aria-label="Python code, cell c4b">
+def count_by_zone(points, zones, closed=False):
+    """Return {zone name: number of points inside}."""
+    counts = {name: 0 for name in zones}
+    for pt in points.values():
+        for name, rect in zones.items():
+            # TODO: when the point is inside the rectangle, add 1 to counts[name]
+            pass
+    return counts
+
+print(count_by_zone(counters, townships))
+print(count_by_zone(counters, townships, closed=True))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Inside the inner loop: <code>if point_in_rect(pt, rect, closed):</code> then <code>counts[name] += 1</code> on the next line.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c4b">def count_by_zone(points, zones, closed=False):
+    """Return {zone name: number of points inside}."""
+    counts = {name: 0 for name in zones}
+    for pt in points.values():
+        for name, rect in zones.items():
+            if point_in_rect(pt, rect, closed):
+                counts[name] += 1
+    return counts
+
+print(count_by_zone(counters, townships))
+print(count_by_zone(counters, townships, closed=True))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c4b">
+try:
+    a = count_by_zone(counters, townships)
+    b = count_by_zone(counters, townships, closed=True)
+    if a == {"A": 2, "B": 3, "C": 3, "D": 3}:
+        print("ok: with half-open edges the counts are 2, 3, 3 and 3. Eleven counters sit in a township.")
+    else:
+        print("fix: with half-open edges expected A 2, B 3, C 3, D 3 but got " + str(a) + ".")
+    if b == {"A": 4, "B": 3, "C": 3, "D": 3}:
+        print("ok: with closed edges the counts total 13 for 12 counters, because two counters were counted twice.")
+    else:
+        print("fix: with closed edges expected A 4, B 3, C 3, D 3 but got " + str(b) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<p>Add up the counts under each rule. Half-open edges give eleven, one for each counter that sits in a township, and the twelfth sits outside the county altogether. Closed edges give thirteen for twelve counters, because P03 and P11 were each counted twice. The join ran in both cases, with no error. Only the total gives it away.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>A join always returns something, so you must judge it. Decide how to read each result.</p>
+<div class="widget" data-kind="selects" data-label="checks">
+  <table>
+    <thead><tr><th>Check</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr data-answer="ok" data-why="A one-to-one join should assign each point to one polygon. The total is a useful check on the join."><td>The sum of the township counts equals the number of points inside the county</td><td><select aria-label="checks 1"><option value="">Choose</option><option value="ok">Expected, still check why</option><option value="bad">Warning sign</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="bad" data-why="Some points were counted in more than one polygon, usually from boundary points or overlapping polygons."><td>The sum of the counts is larger than the number of points</td><td><select aria-label="checks 2"><option value="">Choose</option><option value="ok">Expected, still check why</option><option value="bad">Warning sign</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="ok" data-why="It may lie outside the study area, as P12 does. Decide whether that is expected before dropping it."><td>One point has no township at all</td><td><select aria-label="checks 3"><option value="">Choose</option><option value="ok">Expected, still check why</option><option value="bad">Warning sign</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="ok" data-why="A real zero is a result, not an error, as long as the layers align."><td>A township reports a count of zero</td><td><select aria-label="checks 4"><option value="">Choose</option><option value="ok">Expected, still check why</option><option value="bad">Warning sign</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>5. Overlay: intersection, union, and area shares</span></h2>
+<p>An <strong>overlay</strong> combines layers into a new layer from their shared geography. An <strong>intersection</strong> keeps only the area where the layers coincide. A <strong>union</strong> keeps the combined area. For rectangles the intersection is simple: take the larger of the two minimum values and the smaller of the two maximum values on each axis. If the result has no width or no height, the rectangles do not overlap.</p>
+<p>A park covers the rectangle (3000, 2000, 6000, 4500). It lies across all four townships.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>intersect_rect</code>, which returns the overlap as a rectangle or <code>None</code>, and <code>area</code>. Then <code>park_share</code> uses them to report how much of each township the park covers, as a fraction.</p>
+<div class="cell" data-id="c5b" data-check="chk-c5b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="24" aria-label="Python code, cell c5b">
+park = (3000, 2000, 6000, 4500)
+
+def area(rect):
+    """Area of a rectangle, or 0 for None."""
+    if rect is None:
+        return 0
+    # TODO: return width times height
+    return 1
+
+def intersect_rect(a, b):
+    """Overlap of two rectangles, or None when they do not overlap."""
+    xmin = max(a[0], b[0])
+    ymin = max(a[1], b[1])
+    # TODO: xmax and ymax are the smaller of the two maximum values
+    xmax = 0
+    ymax = 0
+    if xmin &lt; xmax and ymin &lt; ymax:
+        return (xmin, ymin, xmax, ymax)
+    return None
+
+def park_share(zones, park):
+    """Fraction of each zone covered by the park."""
+    return {name: round(area(intersect_rect(rect, park)) / area(rect), 3) for name, rect in zones.items()}
+
+print(park_share(townships, park))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>For the area: <code>(rect[2] - rect[0]) * (rect[3] - rect[1])</code>. For the overlap: <code>xmax = min(a[2], b[2])</code> and <code>ymax = min(a[3], b[3])</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5b">park = (3000, 2000, 6000, 4500)
+
+def area(rect):
+    """Area of a rectangle, or 0 for None."""
+    if rect is None:
+        return 0
+    return (rect[2] - rect[0]) * (rect[3] - rect[1])
+
+def intersect_rect(a, b):
+    """Overlap of two rectangles, or None when they do not overlap."""
+    xmin = max(a[0], b[0])
+    ymin = max(a[1], b[1])
+    xmax = min(a[2], b[2])
+    ymax = min(a[3], b[3])
+    if xmin &lt; xmax and ymin &lt; ymax:
+        return (xmin, ymin, xmax, ymax)
+    return None
+
+def park_share(zones, park):
+    """Fraction of each zone covered by the park."""
+    return {name: round(area(intersect_rect(rect, park)) / area(rect), 3) for name, rect in zones.items()}
+
+print(park_share(townships, park))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5b">
+try:
+    if area((0, 0, 4, 5)) == 20 and area(None) == 0:
+        print("ok: area works for a rectangle and for None.")
+    else:
+        print("fix: area((0, 0, 4, 5)) should be 20 and area(None) should be 0.")
+    if intersect_rect((0, 0, 10, 10), (5, 5, 15, 15)) == (5, 5, 10, 10):
+        print("ok: an overlap is returned as a rectangle.")
+    else:
+        print("fix: the overlap of (0,0,10,10) and (5,5,15,15) should be (5, 5, 10, 10).")
+    if intersect_rect((0, 0, 10, 10), (10, 0, 20, 10)) is None and intersect_rect((0, 0, 1, 1), (5, 5, 6, 6)) is None:
+        print("ok: rectangles that only touch or are apart return None.")
+    else:
+        print("fix: rectangles that only touch, or are far apart, should return None.")
+    s = park_share(townships, park)
+    if s == {"A": 0.083, "B": 0.167, "C": 0.125, "D": 0.25}:
+        print("ok: the park covers 8.3, 16.7, 12.5 and 25.0 percent of the four townships.")
+    else:
+        print("fix: expected A 0.083, B 0.167, C 0.125, D 0.25 but got " + str(s) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<div class="cell" data-id="c5c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="9" aria-label="Python code, cell c5c">
+inter_total = sum(area(intersect_rect(r, park)) for r in townships.values())
+print("Park area:", area(park), "square meters")
+print("Sum of the four overlaps:", inter_total, "square meters")
+
+# Union area of two shapes = area A + area B - area of their overlap
+a, b = townships["A"], park
+union_area = area(a) + area(b) - area(intersect_rect(a, b))
+print("Union of township A and the park:", union_area, "square meters")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The four overlaps add up to the park's area, which tells you the townships cover the whole park with no gap and no double counting. A union cannot simply add the two areas. The overlap would be counted twice, so it is subtracted once.</p>
+<p>A <strong>clip</strong> is an intersection that keeps the geometry of one layer and uses the other only as the cutter. A <strong>dissolve</strong> merges neighbors that share an attribute value. The next exercise dissolves by summing an attribute, which is the table half of the operation.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Six parcels each carry a land-use class and an area in hectares. Finish <code>dissolve_sum</code>, which returns one total per class, in alphabetical order of the class.</p>
+<div class="cell" data-id="c5d" data-check="chk-c5d">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="16" aria-label="Python code, cell c5d">
+parcels = [
+    {"id": 1, "use": "forest", "ha": 40}, {"id": 2, "use": "crop", "ha": 65},
+    {"id": 3, "use": "forest", "ha": 25}, {"id": 4, "use": "urban", "ha": 12},
+    {"id": 5, "use": "crop", "ha": 30}, {"id": 6, "use": "urban", "ha": 8},
+]
+
+def dissolve_sum(rows, key, field):
+    """Return a dict of totals of field for each value of key, keys sorted."""
+    totals = {}
+    for row in rows:
+        # TODO: add row[field] into totals under row[key], starting at 0
+        pass
+    return dict(sorted(totals.items()))
+
+print(dissolve_sum(parcels, "use", "ha"))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use <code>totals[row[key]] = totals.get(row[key], 0) + row[field]</code>. The <code>get</code> method with a default of 0 handles the first time a class appears.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5d">parcels = [
+    {"id": 1, "use": "forest", "ha": 40}, {"id": 2, "use": "crop", "ha": 65},
+    {"id": 3, "use": "forest", "ha": 25}, {"id": 4, "use": "urban", "ha": 12},
+    {"id": 5, "use": "crop", "ha": 30}, {"id": 6, "use": "urban", "ha": 8},
+]
+
+def dissolve_sum(rows, key, field):
+    """Return a dict of totals of field for each value of key, keys sorted."""
+    totals = {}
+    for row in rows:
+        totals[row[key]] = totals.get(row[key], 0) + row[field]
+    return dict(sorted(totals.items()))
+
+print(dissolve_sum(parcels, "use", "ha"))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5d">
+try:
+    got = dissolve_sum(parcels, "use", "ha")
+    if got == {"crop": 95, "forest": 65, "urban": 20}:
+        print("ok: crop 95, forest 65, urban 20 hectares. Six rows became three.")
+    else:
+        print("fix: expected crop 95, forest 65, urban 20 but got " + str(got) + ".")
+    g2 = dissolve_sum([{"k": "x", "v": 1}, {"k": "x", "v": 2}, {"k": "y", "v": 5}], "k", "v")
+    if g2 == {"x": 3, "y": 5}:
+        print("ok: the function works for other keys and fields.")
+    else:
+        print("fix: the function should work for any key and field name. Got " + str(g2) + ".")
+    if sum(got.values()) == sum(p["ha"] for p in parcels):
+        print("ok: the total area is unchanged by the dissolve.")
+    else:
+        print("fix: a dissolve should not change the total, so the sums must match.")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<h2><span>6. Predict, sequence, and distrust the result</span></h2>
+<p>Before you run an operation, you should be able to say what it will return: how many features, which attributes, roughly what shape. A surprise is information. Either your picture of the data was wrong or the operation was. Predict first, then run.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Predict how many features or rows each operation returns.</p>
+<div class="widget" data-kind="selects" data-label="predictions">
+  <table>
+    <thead><tr><th>Operation</th><th>Number of features returned</th></tr></thead>
+    <tbody>
+      <tr data-answer="3" data-why="One feature for each distinct class: crop, forest, urban."><td>Dissolve the six parcels by land use</td><td><select aria-label="predictions 1"><option value="">Choose</option><option value="3">3</option><option value="4">4</option><option value="11">11</option><option value="12">12</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="11" data-why="Eleven counters fall inside a township. P12 lies outside and has no match."><td>Spatial join of 12 counters to 4 townships with half-open edges, keeping only matches</td><td><select aria-label="predictions 2"><option value="">Choose</option><option value="3">3</option><option value="4">4</option><option value="11">11</option><option value="12">12</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="12" data-why="Keeping every counter, matched or not, returns twelve rows. P12 gets an empty township value."><td>Spatial join of 12 counters to 4 townships, keeping every counter, even one with no match</td><td><select aria-label="predictions 3"><option value="">Choose</option><option value="3">3</option><option value="4">4</option><option value="11">11</option><option value="12">12</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="4" data-why="The park overlaps every township, so four pieces result, one per township."><td>Intersect 4 townships with the park</td><td><select aria-label="predictions 4"><option value="">Choose</option><option value="3">3</option><option value="4">4</option><option value="11">11</option><option value="12">12</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>The order of steps matters as much as the steps. Suppose you want to know how many counters lie within 2,500 m of the trailhead and also inside the park. You can filter by distance first or by park first, and the final answer is the same here because both are tests on each counter. But the cost and the risk are not the same, and for other pairs of operations the order changes the answer. Consider clipping and then buffering, compared with buffering and then clipping. The buffer of a clipped layer stops at the clip edge. The clip of a buffered layer keeps the buffer that reaches into the area.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Decide where each step belongs in a sound sequence.</p>
+<div class="widget" data-kind="selects" data-label="steps">
+  <table>
+    <thead><tr><th>Step</th><th>Where it belongs</th></tr></thead>
+    <tbody>
+      <tr data-answer="first" data-why="The coordinate system must be sound before any distance or area is computed. This step always comes first."><td>Reproject both layers to a shared projected system, then buffer</td><td><select aria-label="steps 1"><option value="">Choose</option><option value="first">Early, before the operation</option><option value="later">After, as a check</option><option value="bad">Wrong order</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="bad" data-why="The buffer was already wrong when it was drawn. Reprojecting afterward does not repair it."><td>Buffer in degrees, then reproject the result to meters</td><td><select aria-label="steps 2"><option value="">Choose</option><option value="first">Early, before the operation</option><option value="later">After, as a check</option><option value="bad">Wrong order</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="later" data-why="The total can only be checked once the join has produced a result."><td>Check the join total against the number of input points, after joining</td><td><select aria-label="steps 3"><option value="">Choose</option><option value="first">Early, before the operation</option><option value="later">After, as a check</option><option value="bad">Wrong order</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="first" data-why="Missing or empty geometry makes an overlay fail or return an incomplete result, so clean it first."><td>Drop features with missing geometry before an overlay</td><td><select aria-label="steps 4"><option value="">Choose</option><option value="first">Early, before the operation</option><option value="later">After, as a check</option><option value="bad">Wrong order</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Data quality shapes every result. Tick the observations that threaten the result of the operations in this lab.</p>
+<div class="widget" data-kind="audit">
+  <table>
+    <thead><tr><th>Observation</th><th>What you found</th><th>Threatens the result?</th></tr></thead>
+    <tbody>
+      <tr data-fail="1" data-why="The layers do not share a coordinate system, so the join will not align. Reproject first."><td class="num">1</td><td class="">The counters layer is stored as longitude and latitude and the townships in meters</td><td><label><input type="checkbox"> Threatens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="The edge rule decides where they go. Choose it on purpose and say which you used."><td class="num">2</td><td class="">Two counters sit exactly on a township boundary</td><td><label><input type="checkbox"> Threatens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="Unique names are what you want when you report counts by township."><td class="num">3</td><td class="">Every township has a unique name</td><td><label><input type="checkbox"> Threatens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="A point at the origin is often a placeholder for missing coordinates. Check it before it is counted."><td class="num">4</td><td class="">One counter has the coordinates (0, 0) in a county where all others fall between 500 and 9,000</td><td><label><input type="checkbox"> Threatens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="This is the expected, sound structure and needs no closer look."><td class="num">5</td><td class="">The townships layer has four polygons and no gaps between them</td><td><label><input type="checkbox"> Threatens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="An invalid geometry can break an overlay or give a wrong area. Repair it before using it."><td class="num">6</td><td class="">The park polygon has a self-crossing edge</td><td><label><input type="checkbox"> Threatens it</label><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my audit</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, choose one tick from the audit and say what you would do about it before running the operation, and how you would show the reader what you did.</p>
+
+<h2><span>Why this matters for next week</span></h2>
+<p>Next week you move from where features are to how values are arranged across space. Operations like the join and the overlay produce the tables that spatial statistics read, so a wrong edge rule or a mismatched coordinate system here becomes a false pattern there.</p>
+<h2><span>Reflection prompts for your written overview</span></h2>
+<p>Your lab submission is a short written overview with a reflection on your practice and learning. These prompts may help you start.</p>
+<ul>
+  <li>Which operation in this lab changed the answer when you changed a small rule, such as an edge rule? What would you tell a reader about the choice?</li>
+  <li>Describe a question about a place you know and the sequence of operations you would use to answer it. Say why the order matters.</li>
+  <li>What check would you add to any spatial operation so that a silent error shows up as a visible one?</li>
+</ul>
+<h2><span>If something goes wrong</span></h2>
+<ul>
+  <li><strong>NameError.</strong> A cell needs a variable or function from an earlier cell. Run the earlier cells again, in order.</li>
+  <li><strong>Python will not load.</strong> The page downloads Python from a public network the first time. Check your connection and try again. Some campus or home networks block the download.</li>
+  <li><strong>Your edits vanished.</strong> They are not saved. Copy any code you want to keep into your own notebook before you leave the page.</li>
+</ul>
+<footer>
+  <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. Next week: Spatial Patterns, Dependence and Scale.</p>
+</footer>
+
+</main>
+
+<script type="text/js-worker" id="worker-src">
+var py = null, ns = null, buf = '';
+function append(line) { buf += line + '\n'; }
+function newNamespace() {
+  if (ns) { try { ns.destroy(); } catch (e) {} }
+  ns = py.runPython('dict()');
+  ns.set('__name__', '__main__');
+}
+function tidy(err) {
+  var msg = String(err);
+  var i = msg.indexOf('File "<exec>"');
+  if (i > 0) { msg = 'Traceback (most recent call last):\n  ' + msg.slice(i); }
+  return msg.trim();
+}
+async function execute(code) {
+  var result;
+  try {
+    result = await py.runPythonAsync(code, { globals: ns });
+    if (result !== undefined && result !== null) {
+      if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
+      else { append(String(result)); }
+    }
+    return '';
+  } catch (err) {
+    return tidy(err);
+  } finally {
+    if (result && typeof result.destroy === 'function') { result.destroy(); }
+  }
+}
+onmessage = async function (e) {
+  var d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts(d.base + 'pyodide.js');
+      py = await loadPyodide({ indexURL: d.base });
+      py.setStdout({ batched: append });
+      py.setStderr({ batched: append });
+      newNamespace();
+      postMessage({ type: 'ready' });
+    } catch (err) { postMessage({ type: 'initError', error: String(err) }); }
+    return;
+  }
+  buf = '';
+  if (d.type === 'load') {
+    try { await py.loadPackagesFromImports(d.code); postMessage({ id: d.id, output: '', error: '' }); }
+    catch (err) { postMessage({ id: d.id, output: '', error: tidy(err) }); }
+  } else if (d.type === 'reset') {
+    newNamespace();
+    postMessage({ id: d.id, output: '', error: '' });
+  } else if (d.type === 'run') {
+    var e1 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e1 });
+  } else if (d.type === 'check') {
+    ns.set('_student_code', d.student);
+    var e2 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e2 });
+  } else if (d.type === 'vars') {
+    var listing = '';
+    try {
+      listing = py.runPython(
+        "import types\n" +
+        "'\\n'.join(k + '  (' + type(v).__name__ + ')  ' + repr(v)[:60] for k, v in sorted(globals().items()) if not k.startswith('_') and not isinstance(v, types.ModuleType))",
+        { globals: ns });
+    } catch (err) { listing = tidy(err); }
+    postMessage({ id: d.id, output: listing, error: '' });
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var worker = null, ready = false, starting = null, busy = false;
+  var msgId = 0, handlers = {}, execCount = 0;
+  var stateEl = document.getElementById('kernel-state');
+  var countEl = document.getElementById('run-count');
+
+  function setState(text, cls) { stateEl.textContent = text; stateEl.className = 'state ' + (cls || ''); }
+  function setBusy(on) {
+    busy = on;
+    var all = document.querySelectorAll('button.run, button.checkbtn, #btn-restart, #btn-vars');
+    for (var i = 0; i < all.length; i++) { all[i].disabled = on; }
+  }
+  function killWorker() {
+    if (worker) { worker.terminate(); }
+    worker = null; ready = false; starting = null;
+  }
+
+  function ensureKernel() {
+    if (ready) { return Promise.resolve(true); }
+    if (starting) { return starting; }
+    setState('starting Python (first run only)', 'busy');
+    starting = new Promise(function (resolve) {
+      var src = document.getElementById('worker-src').textContent;
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      var w;
+      try { w = new Worker(url); } catch (err) {
+        setState('could not start', 'err'); starting = null; resolve(false); return;
+      }
+      worker = w;
+      URL.revokeObjectURL(url);
+      var timer = setTimeout(function () {
+        killWorker(); setState('Python did not load', 'err'); resolve(false);
+      }, 120000);
+      w.onmessage = function (e) {
+        var d = e.data;
+        if (d.type === 'ready') { clearTimeout(timer); ready = true; starting = null; setState('idle'); resolve(true); }
+        else if (d.type === 'initError') { clearTimeout(timer); killWorker(); setState('Python could not load', 'err'); resolve(false); }
+        else if (d.id && handlers[d.id]) { handlers[d.id](d); }
+      };
+      w.onerror = function () { clearTimeout(timer); killWorker(); setState('could not start', 'err'); resolve(false); };
+      w.postMessage({ type: 'init', base: BASE });
+    });
+    return starting;
+  }
+
+  function send(msg, limitMs) {
+    return new Promise(function (resolve) {
+      var id = ++msgId;
+      msg.id = id;
+      var t = setTimeout(function () {
+        delete handlers[id];
+        killWorker();
+        setState('restarted after a timeout', 'err');
+        resetLabels();
+        resolve({ output: '', error: 'This cell ran for more than ' + (limitMs / 1000) + ' seconds, so the kernel was restarted. Look for a loop that never ends. Variables from earlier cells are gone.', killed: true });
+      }, limitMs);
+      handlers[id] = function (d) { clearTimeout(t); delete handlers[id]; resolve(d); };
+      worker.postMessage(msg);
+    });
+  }
+
+  var NOLOAD = 'Python could not load. Check your internet connection, then run the cell again.';
+
+  function runCode(code) {
+    return ensureKernel().then(function (ok) {
+      if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
+      setState('running', 'busy');
+      var needsLoad = /^\s*(import|from)\s/m.test(code);
+      var first = needsLoad ? send({ type: 'load', code: code }, 120000) : Promise.resolve({});
+      return first.then(function (l) {
+        if (l.killed) { return l; }
+        return send({ type: 'run', code: code }, 15000);
+      }).then(function (res) {
+        if (ready) { setState('idle'); }
+        return res;
+      });
+    });
+  }
+
+  function resetLabels() {
+    execCount = 0; countEl.textContent = '0';
+    var labels = document.querySelectorAll('.in-label');
+    for (var i = 0; i < labels.length; i++) { labels[i].textContent = 'In [ ]:'; }
+  }
+
+  function showOutput(cell, res) {
+    var out = cell.querySelector('.out');
+    var text = res.output || '';
+    if (res.error) { text += (text ? '\n' : '') + res.error; }
+    if (!text) { text = '(No output. Use print() to display a value.)'; }
+    out.textContent = text;
+    out.className = 'out' + (res.error ? ' err' : '');
+  }
+
+  function numberCell(cell) {
+    execCount++;
+    countEl.textContent = String(execCount);
+    cell.querySelector('.in-label').textContent = 'In [' + execCount + ']:';
+  }
+
+  function runCell(cell, withCheck) {
+    if (busy) { return; }
+    setBusy(true);
+    var ta = cell.querySelector('textarea');
+    var out = cell.querySelector('.out');
+    var chk = cell.querySelector('.checkout');
+    out.textContent = 'Running...'; out.className = 'out empty';
+    if (chk) { chk.textContent = ''; }
+    var code = ta.value;
+    runCode(code).then(function (res) {
+      if (!res.killed || res.output) { numberCell(cell); }
+      showOutput(cell, res);
+      if (withCheck && !res.error && chk) {
+        var src = document.getElementById(cell.getAttribute('data-check')).textContent;
+        return send({ type: 'check', code: src, student: code }, 15000).then(function (cr) {
+          chk.textContent = 'Check\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+        });
+      } else if (withCheck && res.error && chk) {
+        chk.textContent = 'Check\nRun your code without errors first, then check it again.';
+      }
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  /* wire up cells */
+  var cells = document.querySelectorAll('.cell');
+  Array.prototype.forEach.call(cells, function (cell) {
+    var ta = cell.querySelector('textarea');
+    ta.setAttribute('spellcheck', 'false');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.dataset.start = ta.value;
+    var lines = ta.value.split('\n').length;
+    ta.rows = Math.max(2, Math.min(24, lines));
+    var releaseTab = false;
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { releaseTab = true; return; }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        if (releaseTab) { releaseTab = false; return; }
+        e.preventDefault();
+        ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
+        return;
+      }
+      releaseTab = false;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!cell.getAttribute('data-group')) { runCell(cell, false); }
+      }
+    });
+    var run = cell.querySelector('button.run');
+    if (run) { run.addEventListener('click', function () { runCell(cell, false); }); }
+    var chk = cell.querySelector('button.checkbtn');
+    if (chk) { chk.addEventListener('click', function () { runCell(cell, true); }); }
+    var reset = cell.querySelector('button.reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out');
+        out.textContent = 'Output appears here.'; out.className = 'out empty';
+        var c = cell.querySelector('.checkout'); if (c) { c.textContent = ''; }
+      });
+    }
+  });
+
+  /* kernel bar */
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    var done = function () { resetLabels(); setState(ready ? 'restarted, idle' : 'not started'); setBusy(false); };
+    if (!ready) { done(); return; }
+    send({ type: 'reset' }, 15000).then(done, done);
+  });
+  document.getElementById('btn-vars').addEventListener('click', function () {
+    var box = document.getElementById('vars-out');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!ready) { box.textContent = 'The kernel has not started yet. Run a cell first.'; box.hidden = false; return; }
+    if (busy) { return; }
+    setBusy(true);
+    send({ type: 'vars' }, 15000).then(function (d) {
+      box.textContent = d.output ? d.output : '(The kernel holds no variables.)';
+      box.hidden = false; setBusy(false);
+    });
+  });
+
+  /* run-all-twice groups */
+  function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
+  Array.prototype.forEach.call(document.querySelectorAll('.finalgroup'), function (g) {
+    var gcells = Array.prototype.slice.call(g.querySelectorAll('.cell[data-group]'));
+    var result = g.querySelector('.group-result');
+    var checkId = g.getAttribute('data-check');
+    function onePass() {
+      var outputs = [];
+      return send({ type: 'reset' }, 15000).then(function () {
+        var chain = Promise.resolve({ stopped: false });
+        gcells.forEach(function (cell, idx) {
+          chain = chain.then(function (state) {
+            if (state.stopped) { return state; }
+            return runCode(cell.querySelector('textarea').value).then(function (res) {
+              numberCell(cell); showOutput(cell, res);
+              outputs.push(res.output || '');
+              if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+              return state;
+            });
+          });
+        });
+        return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
+      });
+    }
+    g.querySelector('.run-all').addEventListener('click', function () {
+      if (busy) { return; }
+      setBusy(true);
+      result.textContent = 'Running...';
+      ensureKernel().then(function (ok) {
+        if (!ok) { result.textContent = NOLOAD; return; }
+        resetLabels();
+        return onePass().then(function (first) {
+          if (first.stopped) {
+            result.textContent = 'The run stopped at cell ' + first.at + ' of ' + gcells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+            return;
+          }
+          return onePass().then(function (second) {
+            if (second.stopped) { result.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+            var msg;
+            if (first.text === second.text) {
+              msg = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+            } else {
+              msg = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+            }
+            if (!checkId) { result.textContent = msg; return; }
+            var src = document.getElementById(checkId).textContent;
+            return send({ type: 'check', code: src, student: '' }, 15000).then(function (cr) {
+              result.textContent = msg + '\n\nCheck\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+            });
+          });
+        });
+      }).then(function () { setBusy(false); }, function () { setBusy(false); });
+    });
+    g.querySelector('.reset-all').addEventListener('click', function () {
+      gcells.forEach(function (cell) {
+        var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+      });
+      result.textContent = '';
+    });
+  });
+
+  /* selection widgets and the audit widget */
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="selects"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var right = 0, answered = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+        if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+        answered++;
+        var good = sel.value === row.getAttribute('data-answer');
+        if (good) { right++; }
+        fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+        fb.className = 'fb ' + (good ? 'good' : 'bad');
+      });
+      var sum = w.querySelector('.summary-line');
+      if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + (w.getAttribute('data-label') || 'items') + ' first. You have answered ' + answered + '.'; }
+      else { sum.textContent = right + ' of ' + rows.length + ' match.'; }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="audit"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var caught = 0, extra = 0, failTotal = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var box = row.querySelector('input'), fb = row.querySelector('.fb');
+        var fails = row.getAttribute('data-fail') === '1';
+        if (fails) { failTotal++; }
+        var why = row.getAttribute('data-why');
+        if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+        else if (fails && !box.checked) { fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+        else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+        else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+      });
+      w.querySelector('.summary-line').textContent = 'You flagged ' + caught + ' of ' + failTotal + ' correct lines and ' + extra + ' line(s) that should have been left alone.';
+    });
+  });
+})();
+</script>
+</body>
+</html>

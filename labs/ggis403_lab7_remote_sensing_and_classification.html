@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGIS 403 Lab 7. Machine Reading: Remote Sensing, Classification and AI</title>
+<style>
+:root {
+  --blue: #13294b;
+  --orange: #ff5f05;
+  --hilite: #ffe1cf;
+  --text: #222;
+  --muted: #555;
+  --rule: #c9c9c9;
+  --code-bg: #f6f6f3;
+  --ok: #1e6b35;
+  --bad: #9c2a14;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible,
+input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.kernelbar {
+  position: sticky; top: 0; z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.kernelbar .inner {
+  max-width: 52rem; margin: 0 auto; padding: .45rem 1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center;
+}
+.kernelbar .spacer { flex: 1; }
+.kernelbar .state { font-family: Consolas, Menlo, monospace; font-size: .85rem; }
+#kernel-state.busy { color: #8a4b00; }
+#kernel-state.err { color: var(--bad); }
+#vars-out {
+  max-width: 52rem; margin: 0 auto; padding: 0 1rem .5rem;
+  font-family: Consolas, Menlo, monospace; font-size: .85rem; white-space: pre-wrap;
+  max-height: 9rem; overflow: auto;
+}
+
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--blue); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: .2rem 0 .6rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; }
+h2 span { background: var(--hilite); padding: .1rem .45rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.course { margin: 0; color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.head-rule { border: 0; border-top: 3px solid var(--orange); width: 5rem; margin: 1rem 0 1.2rem; }
+
+p { margin: .7rem 0; }
+ul, ol { margin: .6rem 0; padding-left: 1.5rem; }
+li { margin: .25rem 0; }
+code, .mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .92em; }
+p code, li code, td code { background: #eeeeea; padding: 0 .25rem; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0 0; }
+
+table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .97rem; }
+th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #efefef; font-weight: 600; }
+
+dl.vocab { margin: .6rem 0; }
+dl.vocab dt { font-weight: 700; margin-top: .55rem; }
+dl.vocab dd { margin: 0 0 0 1.2rem; }
+
+.note { color: var(--muted); font-size: .95rem; border-left: 2px solid var(--rule); padding-left: .8rem; }
+
+/* notebook-style cells */
+.cell { margin: 1.2rem 0; }
+.cell .row { display: grid; grid-template-columns: 4.6rem 1fr; gap: .5rem; }
+.gutter { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); padding-top: .55rem; text-align: right; }
+.cell textarea {
+  display: block; width: 100%;
+  font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
+  color: #1b1b1b; background: var(--code-bg);
+  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
+}
+.cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+button {
+  font: inherit; font-size: .88rem; cursor: pointer;
+  border: 1px solid var(--blue); background: #fff; color: var(--blue);
+  padding: .2rem .7rem; border-radius: 2px;
+}
+button.run { background: var(--blue); color: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.out {
+  margin: .35rem 0 0; padding: .4rem .7rem; min-height: 1.9rem;
+  font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: 4px solid transparent; background: #fff;
+}
+.out.empty { color: var(--muted); font-family: inherit; font-style: italic; }
+.out.err { color: var(--bad); border-left-color: var(--bad); }
+.checkout {
+  margin: .4rem 0 0 5.1rem; padding: .4rem .7rem; font-size: .93rem;
+  border-left: 4px solid var(--orange); background: #fff8f3; white-space: pre-wrap;
+}
+.checkout:empty { display: none; }
+
+.own { margin: 1.8rem 0; padding-left: 1rem; border-left: 4px solid var(--orange); }
+.own > h3 { margin-top: 0; font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6rem .8rem; overflow: auto; font-size: .88rem; }
+
+.widget { margin: 1rem 0; }
+.widget select { font: inherit; padding: .15rem .3rem; }
+.fb { font-size: .93rem; margin-top: .25rem; }
+.fb.good { color: var(--ok); }
+.fb.bad { color: var(--bad); }
+td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
+td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
+.widget[data-kind="audit"] td:last-child { width: 50%; }
+.widget[data-kind="audit"] td.codeline { font-size: .82rem; }
+.summary-line { margin-top: .6rem; font-weight: 600; }
+blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
+
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 600px) {
+  .cell .row { grid-template-columns: 1fr; }
+  .gutter { text-align: left; padding-top: 0; }
+  .cell .buttons, .checkout { margin-left: 0; }
+}
+@media print {
+  .kernelbar, .cell .buttons { display: none; }
+  details { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="kernelbar" role="region" aria-label="Kernel controls">
+  <div class="inner">
+    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Cells run: <span class="state" id="run-count">0</span></span>
+    <span class="spacer"></span>
+    <button type="button" id="btn-vars">Show variables</button>
+    <button type="button" id="btn-restart">Restart kernel</button>
+  </div>
+  <pre id="vars-out" hidden></pre>
+</div>
+
+<main>
+<p class="course">GGIS 403 &middot; Module 7</p>
+<h1>Lab 7. Machine Reading: Remote Sensing, Classification and AI</h1>
+<hr class="head-rule">
+<p>An image from a satellite is not a photograph. It is a grid of numbers, one per band per cell, and every map made from it is a decision about what those numbers mean. This lab is the interactive companion to your written overview. You will read the numbers yourself, build a vegetation index, train a small classifier, and score it, so that the tools you use in Assignment 7 are no longer a black box. Plan for two to three hours.</p>
+<p>All values are invented but realistic in size and pattern. Each cell has four bands: blue, green, red, and near infrared, recorded as reflectance between 0 and 1. The cells share one kernel, so run them in order. If you restart the kernel, run the earlier cells again.</p>
+<p class="note">Your edits are not saved. If you reload the page, every cell returns to its starting code. Nothing you type leaves your browser. The first run downloads Python and needs an internet connection. To move out of a code box with the keyboard, press Esc and then Tab.</p>
+<h2><span>Learning Objectives</span></h2>
+<p>By the end of this week you will be able to:</p>
+<ol>
+  <li>Describe how a multispectral image records the landscape and what each band contributes. <em>(CLO 6, CLO 1)</em></li>
+  <li>Interpret a spectral index map and state what the index does and does not measure. <em>(CLO 6, CLO 3)</em></li>
+  <li>Evaluate a classified map with a confusion matrix and the accuracy measures drawn from it. <em>(CLO 6)</em></li>
+  <li>Explain how training data and class definitions shape what an automated classifier reports. <em>(CLO 6, CLO 3)</em></li>
+</ol>
+
+<table>
+  <thead><tr><th>Objective</th><th>Where you will practice it</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Section 1</td></tr>
+    <tr><td>2</td><td>Section 2</td></tr>
+    <tr><td>3</td><td>Section 4</td></tr>
+    <tr><td>4</td><td>Sections 3 and 5</td></tr>
+  </tbody>
+</table>
+
+<h2><span>New Vocabulary</span></h2>
+<dl class="vocab">
+  <dt>electromagnetic spectrum</dt><dd>the range of radiation by wavelength, of which sensors record selected portions</dd>
+  <dt>spectral band</dt><dd>a defined range of wavelengths recorded by a sensor</dd>
+  <dt>reflectance</dt><dd>the share of incoming radiation that a surface reflects</dd>
+  <dt>spectral signature</dt><dd>the pattern of reflectance across bands that characterizes a surface type</dd>
+  <dt>multispectral image</dt><dd>an image with several bands recorded for each cell</dd>
+  <dt>spectral index</dt><dd>a calculation that combines bands to emphasize a property, such as NDVI for vegetation</dd>
+  <dt>supervised classification</dt><dd>assigning cells to classes using labeled training samples</dd>
+  <dt>unsupervised classification</dt><dd>grouping cells by spectral similarity without labeled samples</dd>
+  <dt>training data</dt><dd>labeled examples from which a classifier learns</dd>
+  <dt>confusion matrix</dt><dd>a table that compares classified labels with reference labels</dd>
+  <dt>overall accuracy</dt><dd>the share of reference samples that the map classifies correctly</dd>
+  <dt>producer's and user's accuracy</dt><dd>per-class measures: producer's accuracy is how much of a reference class the map captured, and user's accuracy is how often a mapped class is correct</dd>
+</dl>
+
+<h2><span>1. What a multispectral image records</span></h2>
+<p>Sensors record only selected parts of the <strong>electromagnetic spectrum</strong>. Each recorded part is a <strong>spectral band</strong>, and the <strong>reflectance</strong> in a band is the share of incoming radiation that the surface sends back. A <strong>multispectral image</strong> has several bands for every cell. The pattern of reflectance across bands is the <strong>spectral signature</strong> of a surface, and signatures are what make surfaces tell apart.</p>
+<div class="cell" data-id="c1">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="15" aria-label="Python code, cell c1">
+bands = ["blue", "green", "red", "nir"]
+
+# Typical reflectance of five surfaces, one value per band
+signatures = {
+    "water":  [0.08, 0.07, 0.05, 0.03],
+    "forest": [0.03, 0.06, 0.03, 0.45],
+    "crop":   [0.06, 0.12, 0.08, 0.38],
+    "urban":  [0.12, 0.14, 0.16, 0.20],
+    "bare":   [0.15, 0.20, 0.28, 0.32],
+}
+
+print(f"{'':&lt;8}" + "".join(f"{b:&gt;8}" for b in bands))
+for name, values in signatures.items():
+    print(f"{name:&lt;8}" + "".join(f"{v:&gt;8.2f}" for v in values))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>Read down the near infrared column. Vegetation reflects a large share of it, water almost none. Read the red column. Healthy vegetation absorbs red for photosynthesis, so forest and crop are low, while bare ground is high. No single band tells all five apart, but together they do. That is the point of having several.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Use the signature table to judge each statement.</p>
+<div class="widget" data-kind="selects" data-label="statements">
+  <table>
+    <thead><tr><th>Statement</th><th>Supported by the table?</th></tr></thead>
+    <tbody>
+      <tr data-answer="yes" data-why="Water absorbs near infrared strongly, so its reflectance in that band is very low."><td>Water is the darkest surface in the near infrared band</td><td><select aria-label="statements 1"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="Their blue values are 0.03 and 0.06, close and small. Another band separates them better."><td>Forest and crop are easy to tell apart using only the blue band</td><td><select aria-label="statements 2"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="yes" data-why="Bare ground has 0.28 in red and forest has 0.03, because vegetation absorbs red."><td>Bare ground reflects more red than forest does</td><td><select aria-label="statements 3"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="They are similar in the visible bands but differ in near infrared and in total brightness, and a classifier uses those differences."><td>Urban and bare ground have the same signature</td><td><select aria-label="statements 4"><option value="">Choose</option><option value="yes">Supported</option><option value="no">Not supported</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>2. A spectral index: NDVI</span></h2>
+<p>A <strong>spectral index</strong> combines bands to bring out one property. The Normalized Difference Vegetation Index is the best known: NDVI = (NIR - Red) / (NIR + Red). Vegetation reflects strongly in near infrared and absorbs red, so the difference is large. Water and bare ground give values near or below zero. The index ranges from -1 to 1.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>ndvi</code>, which returns the index for one cell, and <code>ndvi_table</code>, which returns the index for every surface in the signature table, rounded to two decimals. If both bands are zero, return 0.</p>
+<div class="cell" data-id="c2b" data-check="chk-c2b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="16" aria-label="Python code, cell c2b">
+def ndvi(nir, red):
+    """Normalized difference vegetation index for one cell."""
+    # TODO: return 0 when nir + red is 0; otherwise (nir - red) / (nir + red)
+    return 0
+
+def ndvi_table(sigs):
+    """Return {surface: NDVI rounded to two decimals} using the red and nir bands."""
+    result = {}
+    for name, v in sigs.items():
+        red, nir = v[2], v[3]
+        # TODO: store the rounded index in result under name
+        pass
+    return result
+
+print(ndvi_table(signatures))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>For <code>ndvi</code>: <code>if nir + red == 0: return 0</code>, then <code>return (nir - red) / (nir + red)</code>. In the loop: <code>result[name] = round(ndvi(nir, red), 2)</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c2b">def ndvi(nir, red):
+    """Normalized difference vegetation index for one cell."""
+    if nir + red == 0:
+        return 0
+    return (nir - red) / (nir + red)
+
+def ndvi_table(sigs):
+    """Return {surface: NDVI rounded to two decimals} using the red and nir bands."""
+    result = {}
+    for name, v in sigs.items():
+        red, nir = v[2], v[3]
+        result[name] = round(ndvi(nir, red), 2)
+    return result
+
+print(ndvi_table(signatures))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c2b">
+try:
+    if ndvi(0.5, 0.1) == (0.5 - 0.1) / 0.6 and ndvi(0.1, 0.5) < 0:
+        print("ok: ndvi gives a positive value for a green surface and a negative one when red exceeds near infrared.")
+    else:
+        print("fix: ndvi(0.5, 0.1) should be 0.667 and ndvi(0.1, 0.5) should be negative.")
+    if ndvi(0, 0) == 0:
+        print("ok: two zero bands return 0 and do not divide by zero.")
+    else:
+        print("fix: ndvi(0, 0) should return 0.")
+    t = ndvi_table(signatures)
+    want = {"water": -0.25, "forest": 0.88, "crop": 0.65, "urban": 0.11, "bare": 0.07}
+    if t == want:
+        print("ok: forest 0.88, crop 0.65, urban 0.11, bare 0.07, water -0.25.")
+    else:
+        print("fix: expected " + str(want) + " but got " + str(t) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>Forest scores highest, crop a little lower, and urban and bare ground sit close together near zero. The index separates green from not green, and it cannot separate everything that is not green. Urban and bare have almost the same NDVI, 0.11 and 0.07, though they are different land covers. This is what an index does and does not measure. NDVI measures contrast between red and near infrared absorption. It does not measure plant health, species, or land use.</p>
+<p>Now turn the index into a map. This scene has five rows and five columns, with the cell values held as four bands.</p>
+<div class="cell" data-id="c2c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="24" aria-label="Python code, cell c2c">
+scene_types = [
+    ["water",  "water",  "forest", "forest", "forest"],
+    ["water",  "water",  "forest", "forest", "crop"],
+    ["bare",   "urban",  "urban",  "crop",   "crop"],
+    ["bare",   "urban",  "urban",  "crop",   "crop"],
+    ["bare",   "bare",   "urban",  "crop",   "forest"],
+]
+
+# Small fixed offsets, so no two cells are identical (a stand-in for real variation)
+nudge = [0.00, 0.01, -0.01, 0.015, -0.015]
+
+def make_pixel(kind, k):
+    base = signatures[kind]
+    d = nudge[k % 5]
+    return [max(0.0, round(v + d * (0.5 if i &lt; 2 else 1.0), 3)) for i, v in enumerate(base)]
+
+scene = [[make_pixel(kind, r * 5 + c) for c, kind in enumerate(row)] for r, row in enumerate(scene_types)]
+
+def class_symbol(value):
+    if value &lt; 0:
+        return "~"
+    if value &lt; 0.2:
+        return "."
+    if value &lt; 0.5:
+        return "+"
+    return "#"
+
+print("NDVI map (~ water, . bare or built, + sparse or crop, # dense green)")
+for row in scene:
+    print(" ".join(class_symbol(round(ndvi(p[3], p[2]), 2)) for p in row))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>State what NDVI does and does not measure. Judge each claim.</p>
+<div class="widget" data-kind="selects" data-label="statements">
+  <table>
+    <thead><tr><th>Statement</th><th>Does NDVI support it?</th></tr></thead>
+    <tbody>
+      <tr data-answer="yes" data-why="Contrast between red absorption and near infrared reflection is a good sign of green vegetation."><td>NDVI shows where the surface is covered by green vegetation</td><td><select aria-label="statements 1"><option value="">Choose</option><option value="yes">Yes</option><option value="partial">Only partly</option><option value="no">No</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="High values go with green leaf cover, but cover is not health. A crop can look green and be stressed."><td>A high NDVI means the plants are healthy</td><td><select aria-label="statements 2"><option value="">Choose</option><option value="yes">Yes</option><option value="partial">Only partly</option><option value="no">No</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="partial" data-why="Their values differ somewhat here, but a real scene overlaps strongly, so NDVI alone cannot reliably separate them."><td>Forest and crop cannot be told apart with NDVI alone</td><td><select aria-label="statements 3"><option value="">Choose</option><option value="yes">Yes</option><option value="partial">Only partly</option><option value="no">No</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="no" data-why="Both sit near zero, so the index cannot separate them. Other bands are needed."><td>NDVI tells apart urban areas from bare ground</td><td><select aria-label="statements 4"><option value="">Choose</option><option value="yes">Yes</option><option value="partial">Only partly</option><option value="no">No</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, write two sentences to go under an NDVI map in a report. The first should say what the map shows. The second should say what it cannot tell the reader.</p>
+
+<h2><span>3. Training a classifier</span></h2>
+<p>A <strong>supervised classification</strong> assigns each cell to a class using <strong>training data</strong>, which are labeled examples. In an <strong>unsupervised classification</strong> the computer groups cells by spectral similarity first and you label the groups afterward. The simplest supervised method is the nearest-centroid classifier. For each class, average the training cells band by band to get its centroid. Then assign every other cell to the class whose centroid is closest.</p>
+<p>Here are five training cells for each class, picked by someone who looked at the scene in good light.</p>
+<div class="cell" data-id="c3">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="12" aria-label="Python code, cell c3">
+import math
+
+offsets = [(0, 0, 0, 0), (0.01, 0.01, 0.01, 0.02), (-0.01, -0.01, -0.01, -0.02),
+           (0.01, 0, -0.01, 0.03), (-0.01, 0.01, 0.01, -0.03)]
+
+training = {}
+for kind in ["water", "forest", "crop", "urban", "bare"]:
+    training[kind] = [[round(max(0.0, v + o), 3) for v, o in zip(signatures[kind], off)] for off in offsets]
+
+print({k: len(v) for k, v in training.items()}, "training cells per class")
+print("First forest training cell:", training["forest"][0])
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>centroid</code>, which averages a list of cells band by band, and <code>classify</code>, which returns the name of the nearest centroid.</p>
+<div class="cell" data-id="c3b" data-check="chk-c3b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="20" aria-label="Python code, cell c3b">
+def centroid(cells):
+    """Average of a list of cells, band by band, rounded to three decimals."""
+    n = len(cells)
+    # TODO: return a list with the mean of each band across the cells
+    return [0] * len(cells[0])
+
+def classify(pixel, centroids):
+    """Name of the class whose centroid is nearest to the pixel (straight-line distance)."""
+    best_name = None
+    best_dist = None
+    for name, c in centroids.items():
+        d = math.dist(pixel, c)
+        # TODO: remember this class when best_dist is None or d is smaller
+        pass
+    return best_name
+
+centroids = {name: centroid(cells) for name, cells in training.items()}
+print(centroids["forest"])
+print(classify([0.04, 0.07, 0.04, 0.42], centroids))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>For the centroid: <code>[round(sum(cell[i] for cell in cells) / n, 3) for i in range(len(cells[0]))]</code>. In the loop: <code>if best_dist is None or d &lt; best_dist:</code> then set <code>best_name = name</code> and <code>best_dist = d</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c3b">def centroid(cells):
+    """Average of a list of cells, band by band, rounded to three decimals."""
+    n = len(cells)
+    return [round(sum(cell[i] for cell in cells) / n, 3) for i in range(len(cells[0]))]
+
+def classify(pixel, centroids):
+    """Name of the class whose centroid is nearest to the pixel (straight-line distance)."""
+    best_name = None
+    best_dist = None
+    for name, c in centroids.items():
+        d = math.dist(pixel, c)
+        if best_dist is None or d &lt; best_dist:
+            best_name = name
+            best_dist = d
+    return best_name
+
+centroids = {name: centroid(cells) for name, cells in training.items()}
+print(centroids["forest"])
+print(classify([0.04, 0.07, 0.04, 0.42], centroids))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c3b">
+try:
+    c = centroid([[0, 2], [2, 4]])
+    if c == [1, 3] or c == [1.0, 3.0]:
+        print("ok: centroid averages each band.")
+    else:
+        print("fix: centroid([[0, 2], [2, 4]]) should be [1.0, 3.0]. Got " + str(c) + ".")
+    cs = {"a": [0, 0], "b": [10, 10]}
+    if classify([1, 1], cs) == "a" and classify([9, 8], cs) == "b":
+        print("ok: classify picks the nearest centroid.")
+    else:
+        print("fix: [1, 1] should go to a and [9, 8] to b.")
+    cents = {name: centroid(cells) for name, cells in training.items()}
+    got = [[classify(p, cents) for p in row] for row in scene]
+    right = sum(got[r][k] == scene_types[r][k] for r in range(5) for k in range(5))
+    if right == 25:
+        print("ok: all 25 cells of the scene are mapped to their true class.")
+    else:
+        print("fix: " + str(right) + " of 25 cells match the true class. The classifier should map all 25 here.")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>On this tidy scene the classifier does very well, because the training cells came from the same conditions as the scene. Real scenes are not as tidy. The next section looks at how well a map really performs, and Section 5 returns to what happens when the training data leave something out.</p>
+
+<h2><span>4. Evaluating a classified map</span></h2>
+<p>A map that looks convincing may still be wrong in places. To find out how wrong, you compare the map with <em>reference</em> labels at a set of sample locations, found from field visits or from careful interpretation of finer imagery. A <strong>confusion matrix</strong> is a table that compares the classified labels with the reference labels. Rows hold the reference class, and columns hold the mapped class. The diagonal holds the cells where they agree.</p>
+<p>Below are forty reference samples. Each has the reference class and the class the map assigned.</p>
+<div class="cell" data-id="c4">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="18" aria-label="Python code, cell c4">
+classes = ["water", "forest", "crop", "urban"]
+
+# Counts of (reference, mapped) pairs: rows are the reference class
+counts = {
+    "water":  {"water": 9, "forest": 0, "crop": 0, "urban": 1},
+    "forest": {"water": 1, "forest": 9, "crop": 2, "urban": 0},
+    "crop":   {"water": 0, "forest": 3, "crop": 7, "urban": 0},
+    "urban":  {"water": 1, "forest": 0, "crop": 1, "urban": 6},
+}
+
+pairs = []
+for ref in classes:
+    for mapped in classes:
+        pairs += [(ref, mapped)] * counts[ref][mapped]
+
+print(len(pairs), "reference samples")
+print(pairs[:5])
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>confusion</code>, which builds the matrix from the pairs, and <code>overall_accuracy</code>, which returns the share of samples on the diagonal.</p>
+<div class="cell" data-id="c4b" data-check="chk-c4b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="22" aria-label="Python code, cell c4b">
+def confusion(pairs, classes):
+    """Return {reference: {mapped: count}} for every combination of classes."""
+    matrix = {r: {m: 0 for m in classes} for r in classes}
+    for ref, mapped in pairs:
+        # TODO: add 1 to the cell for this reference and mapped class
+        pass
+    return matrix
+
+def overall_accuracy(matrix):
+    """Share of all samples that sit on the diagonal."""
+    correct = 0
+    total = 0
+    for ref in matrix:
+        for mapped in matrix[ref]:
+            # TODO: add the count to total, and to correct when ref == mapped
+            pass
+    return correct / total if total else 0
+
+matrix = confusion(pairs, classes)
+print(matrix["forest"])
+print(round(overall_accuracy(matrix), 3))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>In <code>confusion</code>: <code>matrix[ref][mapped] += 1</code>. In <code>overall_accuracy</code>: <code>n = matrix[ref][mapped]</code>, then <code>total += n</code>, and <code>if ref == mapped: correct += n</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c4b">def confusion(pairs, classes):
+    """Return {reference: {mapped: count}} for every combination of classes."""
+    matrix = {r: {m: 0 for m in classes} for r in classes}
+    for ref, mapped in pairs:
+        matrix[ref][mapped] += 1
+    return matrix
+
+def overall_accuracy(matrix):
+    """Share of all samples that sit on the diagonal."""
+    correct = 0
+    total = 0
+    for ref in matrix:
+        for mapped in matrix[ref]:
+            n = matrix[ref][mapped]
+            total += n
+            if ref == mapped:
+                correct += n
+    return correct / total if total else 0
+
+matrix = confusion(pairs, classes)
+print(matrix["forest"])
+print(round(overall_accuracy(matrix), 3))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c4b">
+try:
+    m = confusion(pairs, classes)
+    if m == counts:
+        print("ok: the matrix rebuilds the counts exactly.")
+    else:
+        print("fix: the matrix does not match the counts. Check that each pair adds 1 to the right cell.")
+    a = overall_accuracy(counts)
+    if abs(a - 0.775) < 1e-9:
+        print("ok: overall accuracy is 0.775, which means 31 of 40 samples are correct.")
+    else:
+        print("fix: overall accuracy should be 31 / 40 = 0.775. Got " + str(a) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>An overall accuracy of 77.5 percent says how often the map is right on average. It hides which classes carry the errors. Two per-class measures show that. <strong>Producer's accuracy</strong> asks how much of a reference class the map captured. It is the diagonal count divided by the row total. <strong>User's accuracy</strong> asks how often a mapped class is correct, which is the diagonal count divided by the column total. The first is the producer's question, since the producer wants to know how much of the forest was found. The second is the user's question. When you see "forest" on the map, how likely is it to be forest on the ground?</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>producers_accuracy</code> and <code>users_accuracy</code>. Each returns a dictionary with one value per class, rounded to three decimals.</p>
+<div class="cell" data-id="c4c" data-check="chk-c4c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="21" aria-label="Python code, cell c4c">
+def producers_accuracy(matrix):
+    """Diagonal count divided by the row total, for each reference class."""
+    result = {}
+    for ref in matrix:
+        row_total = sum(matrix[ref].values())
+        # TODO: store round(diagonal / row_total, 3) in result[ref]
+        pass
+    return result
+
+def users_accuracy(matrix):
+    """Diagonal count divided by the column total, for each mapped class."""
+    result = {}
+    for mapped in matrix:
+        col_total = sum(matrix[ref][mapped] for ref in matrix)
+        # TODO: store round(diagonal / col_total, 3) in result[mapped]
+        pass
+    return result
+
+print("Producer's:", producers_accuracy(matrix))
+print("User's:    ", users_accuracy(matrix))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use <code>matrix[ref][ref]</code> for the diagonal count in both functions: <code>result[ref] = round(matrix[ref][ref] / row_total, 3)</code>, and <code>result[mapped] = round(matrix[mapped][mapped] / col_total, 3)</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c4c">def producers_accuracy(matrix):
+    """Diagonal count divided by the row total, for each reference class."""
+    result = {}
+    for ref in matrix:
+        row_total = sum(matrix[ref].values())
+        result[ref] = round(matrix[ref][ref] / row_total, 3)
+    return result
+
+def users_accuracy(matrix):
+    """Diagonal count divided by the column total, for each mapped class."""
+    result = {}
+    for mapped in matrix:
+        col_total = sum(matrix[ref][mapped] for ref in matrix)
+        result[mapped] = round(matrix[mapped][mapped] / col_total, 3)
+    return result
+
+print("Producer's:", producers_accuracy(matrix))
+print("User's:    ", users_accuracy(matrix))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c4c">
+try:
+    p, u = producers_accuracy(counts), users_accuracy(counts)
+    pw = {"water": 0.9, "forest": 0.75, "crop": 0.7, "urban": 0.75}
+    uw = {"water": 0.818, "forest": 0.75, "crop": 0.7, "urban": 0.857}
+    if p == pw:
+        print("ok: producer's accuracy is water 0.90, forest 0.75, crop 0.70, urban 0.75.")
+    else:
+        print("fix: producer's accuracy should be " + str(pw) + " but got " + str(p) + ".")
+    if u == uw:
+        print("ok: user's accuracy is water 0.818, forest 0.75, crop 0.70, urban 0.857.")
+    else:
+        print("fix: user's accuracy should be " + str(uw) + " but got " + str(u) + ".")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>Water has a high producer's accuracy, 0.90, but a lower user's accuracy, 0.82. The map found almost all the water, and some of what it calls water is not. Urban shows the reverse pattern. Crop is the weakest on both measures, with three of ten crop samples mapped as forest. A single figure of 77.5 percent would have hidden all of that. Always report the matrix, not only the total.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Choose the measure that answers each question.</p>
+<div class="widget" data-kind="selects" data-label="questions">
+  <table>
+    <thead><tr><th>Question</th><th>Best measure</th></tr></thead>
+    <tbody>
+      <tr data-answer="producer" data-why="That asks how much of a reference class the map found, which is producer&#x27;s accuracy."><td>A planner wants to know how much of the real wetland the map captured</td><td><select aria-label="questions 1"><option value="">Choose</option><option value="producer">Producer's accuracy</option><option value="user">User's accuracy</option><option value="overall">Overall accuracy</option><option value="matrix">Confusion matrix</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="user" data-why="That asks how often a mapped class is correct, which is user&#x27;s accuracy."><td>A farmer sees a field mapped as crop and asks how likely it is to be crop on the ground</td><td><select aria-label="questions 2"><option value="">Choose</option><option value="producer">Producer's accuracy</option><option value="user">User's accuracy</option><option value="overall">Overall accuracy</option><option value="matrix">Confusion matrix</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="overall" data-why="That is the share of all samples on the diagonal, the overall accuracy."><td>A reader wants a one-number summary of how often the whole map is right</td><td><select aria-label="questions 3"><option value="">Choose</option><option value="producer">Producer's accuracy</option><option value="user">User's accuracy</option><option value="overall">Overall accuracy</option><option value="matrix">Confusion matrix</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="matrix" data-why="Only the confusion matrix shows where the off-diagonal counts fall."><td>An analyst wants to see which two classes the classifier confuses with each other</td><td><select aria-label="questions 4"><option value="">Choose</option><option value="producer">Producer's accuracy</option><option value="user">User's accuracy</option><option value="overall">Overall accuracy</option><option value="matrix">Confusion matrix</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<h2><span>5. What the classifier was never taught</span></h2>
+<p>A classifier knows only what its training data and class list tell it. A cell it has never seen the like of is assigned to the nearest thing it does know. Here the scene has a hillside in shadow. The forest on it is still forest, but shadow darkens every band.</p>
+<div class="cell" data-id="c5">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="4" aria-label="Python code, cell c5">
+shadowed_forest = [0.02, 0.04, 0.02, 0.18]   # forest, but darkened by a shadow
+
+print("Trained on sunlit cells only:", classify(shadowed_forest, centroids))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The classifier calls the shadowed forest <em>water</em>, because the cell is dark in every band and water is the only trained class that is dark in every band. NDVI would have called it forest (it is 0.80), so the two methods disagree about the same cell. Neither is "the" truth. The classifier did exactly what it was taught. The training data did not include shadow, and the class list had no place for it.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Add five shadowed forest cells to the forest training data, rebuild the centroids, and see what changes. Finish <code>retrain</code>, which returns new centroids from a training dictionary that includes the extra cells.</p>
+<div class="cell" data-id="c5b" data-check="chk-c5b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="13" aria-label="Python code, cell c5b">
+shadow_cells = [[0.02, 0.04, 0.02, 0.18], [0.025, 0.045, 0.02, 0.2], [0.015, 0.035, 0.015, 0.16],
+               [0.022, 0.042, 0.018, 0.19], [0.018, 0.038, 0.022, 0.17]]
+
+def retrain(training, extra_forest):
+    """Return centroids after adding extra cells to the forest training data."""
+    new_training = {name: list(cells) for name, cells in training.items()}
+    # TODO: add the cells in extra_forest to new_training["forest"]
+    return {name: centroid(cells) for name, cells in new_training.items()}
+
+new_centroids = retrain(training, shadow_cells)
+print("Shadowed forest is now:", classify(shadowed_forest, new_centroids))
+print("Sunlit forest is now:  ", classify([0.04, 0.07, 0.04, 0.42], new_centroids))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Extend the forest list: <code>new_training["forest"] += extra_forest</code> (or use <code>.extend(extra_forest)</code>). The line above already copies the lists, so the originals are safe.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5b">shadow_cells = [[0.02, 0.04, 0.02, 0.18], [0.025, 0.045, 0.02, 0.2], [0.015, 0.035, 0.015, 0.16],
+               [0.022, 0.042, 0.018, 0.19], [0.018, 0.038, 0.022, 0.17]]
+
+def retrain(training, extra_forest):
+    """Return centroids after adding extra cells to the forest training data."""
+    new_training = {name: list(cells) for name, cells in training.items()}
+    new_training["forest"] += extra_forest
+    return {name: centroid(cells) for name, cells in new_training.items()}
+
+new_centroids = retrain(training, shadow_cells)
+print("Shadowed forest is now:", classify(shadowed_forest, new_centroids))
+print("Sunlit forest is now:  ", classify([0.04, 0.07, 0.04, 0.42], new_centroids))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5b">
+try:
+    nc = retrain(training, shadow_cells)
+    if classify(shadowed_forest, nc) == "forest":
+        print("ok: the shadowed forest cell is now mapped as forest.")
+    else:
+        print("fix: after retraining, the shadowed forest cell should be mapped as forest. Got " + str(classify(shadowed_forest, nc)) + ".")
+    side = classify([0.04, 0.07, 0.04, 0.42], nc)
+    print("ok: the sunlit forest cell is now mapped as " + side + ". Look at this result in the text below.")
+    if len(training["forest"]) == 5:
+        print("ok: the original training data were not changed.")
+    else:
+        print("fix: the original training dictionary should be left alone. Copy it before adding cells.")
+except Exception as e:
+    print("fix: a function raised an error: " + str(e))
+</script>
+
+<p>Adding shadow to the forest class fixed this cell, and it cost something. The forest centroid moved toward darker, lower values, so the ordinary sunlit forest cell now sits closer to the crop centroid and is mapped as crop. Run the training cells through <code>classify</code> with the new centroids and you will find all five original forest cells now map as crop. One fix created another error. The class "forest" now has to cover bright and dark cells, and a single centroid fits neither well. A second option is a separate shadow class, which makes the map more honest about what the sensor could see and leaves the reader to decide what lies beneath.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Training data and class definitions shape what a classifier reports. Tick the choices that weaken the resulting map.</p>
+<div class="widget" data-kind="audit">
+  <table>
+    <thead><tr><th>Setup</th><th>What happened</th><th>Weakens the map?</th></tr></thead>
+    <tbody>
+      <tr data-fail="1" data-why="The classifier will not have seen shadowed, wet, or stressed examples of each class. It will mislabel them."><td class="num">1</td><td class="">The training cells were all chosen by one person from the sunniest part of the scene</td><td><label><input type="checkbox"> Weakens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="Independent reference data are the right way to test a map. This is sound practice."><td class="num">2</td><td class="">Reference samples were collected on the ground by a different team from the one that trained the classifier</td><td><label><input type="checkbox"> Weakens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="Cells that fit no listed class are forced into the nearest one, so the classes shape what the map can say."><td class="num">3</td><td class="">The class list has "forest" and "crop" but nothing for fallow fields or orchards</td><td><label><input type="checkbox"> Weakens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="The classifier has already seen those cells, so the score is too optimistic. Hold out independent samples."><td class="num">4</td><td class="">The accuracy was measured on the same cells used for training</td><td><label><input type="checkbox"> Weakens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="Spectral signatures change with season. The class definitions no longer match what the sensor records."><td class="num">5</td><td class="">The scene was taken in late summer and the classes were defined for spring conditions</td><td><label><input type="checkbox"> Weakens it</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="This lets a reader judge the map. It is good practice."><td class="num">6</td><td class="">The report gives the full confusion matrix and the number of reference samples</td><td><label><input type="checkbox"> Weakens it</label><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my audit</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>For your written overview, explain in four to six sentences how the training data and the class list shape what an automated classifier can report. Use one example from this lab. Say what you would ask the person who made a land cover map before you used it.</p>
+
+<h2><span>Why this matters for next week</span></h2>
+<p>Next week you review how maps communicate. A classified image is a map, and its colors, class names, and legend carry claims about the ground. What you learned here about uncertainty and training shows up there as questions about what a legend says and what it leaves out.</p>
+<h2><span>Reflection prompts for your written overview</span></h2>
+<p>Your lab submission is a short written overview with a reflection on your practice and learning. These prompts may help you start.</p>
+<ul>
+  <li>What did NDVI tell you that the classifier did not, and what did the classifier tell you that NDVI could not?</li>
+  <li>Think of a class that the classifier in this lab could not represent. How would a reader of the map find out?</li>
+  <li>Which accuracy measure would matter most to the person who uses your map, and why?</li>
+</ul>
+<h2><span>If something goes wrong</span></h2>
+<ul>
+  <li><strong>NameError.</strong> A cell needs a variable or function from an earlier cell. Run the earlier cells again, in order.</li>
+  <li><strong>Python will not load.</strong> The page downloads Python from a public network the first time. Check your connection and try again. Some campus or home networks block the download.</li>
+  <li><strong>Your edits vanished.</strong> They are not saved. Copy any code you want to keep into your own notebook before you leave the page.</li>
+</ul>
+<footer>
+  <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. Next week: Review of Visualization.</p>
+</footer>
+
+</main>
+
+<script type="text/js-worker" id="worker-src">
+var py = null, ns = null, buf = '';
+function append(line) { buf += line + '\n'; }
+function newNamespace() {
+  if (ns) { try { ns.destroy(); } catch (e) {} }
+  ns = py.runPython('dict()');
+  ns.set('__name__', '__main__');
+}
+function tidy(err) {
+  var msg = String(err);
+  var i = msg.indexOf('File "<exec>"');
+  if (i > 0) { msg = 'Traceback (most recent call last):\n  ' + msg.slice(i); }
+  return msg.trim();
+}
+async function execute(code) {
+  var result;
+  try {
+    result = await py.runPythonAsync(code, { globals: ns });
+    if (result !== undefined && result !== null) {
+      if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
+      else { append(String(result)); }
+    }
+    return '';
+  } catch (err) {
+    return tidy(err);
+  } finally {
+    if (result && typeof result.destroy === 'function') { result.destroy(); }
+  }
+}
+onmessage = async function (e) {
+  var d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts(d.base + 'pyodide.js');
+      py = await loadPyodide({ indexURL: d.base });
+      py.setStdout({ batched: append });
+      py.setStderr({ batched: append });
+      newNamespace();
+      postMessage({ type: 'ready' });
+    } catch (err) { postMessage({ type: 'initError', error: String(err) }); }
+    return;
+  }
+  buf = '';
+  if (d.type === 'load') {
+    try { await py.loadPackagesFromImports(d.code); postMessage({ id: d.id, output: '', error: '' }); }
+    catch (err) { postMessage({ id: d.id, output: '', error: tidy(err) }); }
+  } else if (d.type === 'reset') {
+    newNamespace();
+    postMessage({ id: d.id, output: '', error: '' });
+  } else if (d.type === 'run') {
+    var e1 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e1 });
+  } else if (d.type === 'check') {
+    ns.set('_student_code', d.student);
+    var e2 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e2 });
+  } else if (d.type === 'vars') {
+    var listing = '';
+    try {
+      listing = py.runPython(
+        "import types\n" +
+        "'\\n'.join(k + '  (' + type(v).__name__ + ')  ' + repr(v)[:60] for k, v in sorted(globals().items()) if not k.startswith('_') and not isinstance(v, types.ModuleType))",
+        { globals: ns });
+    } catch (err) { listing = tidy(err); }
+    postMessage({ id: d.id, output: listing, error: '' });
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var worker = null, ready = false, starting = null, busy = false;
+  var msgId = 0, handlers = {}, execCount = 0;
+  var stateEl = document.getElementById('kernel-state');
+  var countEl = document.getElementById('run-count');
+
+  function setState(text, cls) { stateEl.textContent = text; stateEl.className = 'state ' + (cls || ''); }
+  function setBusy(on) {
+    busy = on;
+    var all = document.querySelectorAll('button.run, button.checkbtn, #btn-restart, #btn-vars');
+    for (var i = 0; i < all.length; i++) { all[i].disabled = on; }
+  }
+  function killWorker() {
+    if (worker) { worker.terminate(); }
+    worker = null; ready = false; starting = null;
+  }
+
+  function ensureKernel() {
+    if (ready) { return Promise.resolve(true); }
+    if (starting) { return starting; }
+    setState('starting Python (first run only)', 'busy');
+    starting = new Promise(function (resolve) {
+      var src = document.getElementById('worker-src').textContent;
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      var w;
+      try { w = new Worker(url); } catch (err) {
+        setState('could not start', 'err'); starting = null; resolve(false); return;
+      }
+      worker = w;
+      URL.revokeObjectURL(url);
+      var timer = setTimeout(function () {
+        killWorker(); setState('Python did not load', 'err'); resolve(false);
+      }, 120000);
+      w.onmessage = function (e) {
+        var d = e.data;
+        if (d.type === 'ready') { clearTimeout(timer); ready = true; starting = null; setState('idle'); resolve(true); }
+        else if (d.type === 'initError') { clearTimeout(timer); killWorker(); setState('Python could not load', 'err'); resolve(false); }
+        else if (d.id && handlers[d.id]) { handlers[d.id](d); }
+      };
+      w.onerror = function () { clearTimeout(timer); killWorker(); setState('could not start', 'err'); resolve(false); };
+      w.postMessage({ type: 'init', base: BASE });
+    });
+    return starting;
+  }
+
+  function send(msg, limitMs) {
+    return new Promise(function (resolve) {
+      var id = ++msgId;
+      msg.id = id;
+      var t = setTimeout(function () {
+        delete handlers[id];
+        killWorker();
+        setState('restarted after a timeout', 'err');
+        resetLabels();
+        resolve({ output: '', error: 'This cell ran for more than ' + (limitMs / 1000) + ' seconds, so the kernel was restarted. Look for a loop that never ends. Variables from earlier cells are gone.', killed: true });
+      }, limitMs);
+      handlers[id] = function (d) { clearTimeout(t); delete handlers[id]; resolve(d); };
+      worker.postMessage(msg);
+    });
+  }
+
+  var NOLOAD = 'Python could not load. Check your internet connection, then run the cell again.';
+
+  function runCode(code) {
+    return ensureKernel().then(function (ok) {
+      if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
+      setState('running', 'busy');
+      var needsLoad = /^\s*(import|from)\s/m.test(code);
+      var first = needsLoad ? send({ type: 'load', code: code }, 120000) : Promise.resolve({});
+      return first.then(function (l) {
+        if (l.killed) { return l; }
+        return send({ type: 'run', code: code }, 15000);
+      }).then(function (res) {
+        if (ready) { setState('idle'); }
+        return res;
+      });
+    });
+  }
+
+  function resetLabels() {
+    execCount = 0; countEl.textContent = '0';
+    var labels = document.querySelectorAll('.in-label');
+    for (var i = 0; i < labels.length; i++) { labels[i].textContent = 'In [ ]:'; }
+  }
+
+  function showOutput(cell, res) {
+    var out = cell.querySelector('.out');
+    var text = res.output || '';
+    if (res.error) { text += (text ? '\n' : '') + res.error; }
+    if (!text) { text = '(No output. Use print() to display a value.)'; }
+    out.textContent = text;
+    out.className = 'out' + (res.error ? ' err' : '');
+  }
+
+  function numberCell(cell) {
+    execCount++;
+    countEl.textContent = String(execCount);
+    cell.querySelector('.in-label').textContent = 'In [' + execCount + ']:';
+  }
+
+  function runCell(cell, withCheck) {
+    if (busy) { return; }
+    setBusy(true);
+    var ta = cell.querySelector('textarea');
+    var out = cell.querySelector('.out');
+    var chk = cell.querySelector('.checkout');
+    out.textContent = 'Running...'; out.className = 'out empty';
+    if (chk) { chk.textContent = ''; }
+    var code = ta.value;
+    runCode(code).then(function (res) {
+      if (!res.killed || res.output) { numberCell(cell); }
+      showOutput(cell, res);
+      if (withCheck && !res.error && chk) {
+        var src = document.getElementById(cell.getAttribute('data-check')).textContent;
+        return send({ type: 'check', code: src, student: code }, 15000).then(function (cr) {
+          chk.textContent = 'Check\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+        });
+      } else if (withCheck && res.error && chk) {
+        chk.textContent = 'Check\nRun your code without errors first, then check it again.';
+      }
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  /* wire up cells */
+  var cells = document.querySelectorAll('.cell');
+  Array.prototype.forEach.call(cells, function (cell) {
+    var ta = cell.querySelector('textarea');
+    ta.setAttribute('spellcheck', 'false');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.dataset.start = ta.value;
+    var lines = ta.value.split('\n').length;
+    ta.rows = Math.max(2, Math.min(24, lines));
+    var releaseTab = false;
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { releaseTab = true; return; }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        if (releaseTab) { releaseTab = false; return; }
+        e.preventDefault();
+        ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
+        return;
+      }
+      releaseTab = false;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!cell.getAttribute('data-group')) { runCell(cell, false); }
+      }
+    });
+    var run = cell.querySelector('button.run');
+    if (run) { run.addEventListener('click', function () { runCell(cell, false); }); }
+    var chk = cell.querySelector('button.checkbtn');
+    if (chk) { chk.addEventListener('click', function () { runCell(cell, true); }); }
+    var reset = cell.querySelector('button.reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out');
+        out.textContent = 'Output appears here.'; out.className = 'out empty';
+        var c = cell.querySelector('.checkout'); if (c) { c.textContent = ''; }
+      });
+    }
+  });
+
+  /* kernel bar */
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    var done = function () { resetLabels(); setState(ready ? 'restarted, idle' : 'not started'); setBusy(false); };
+    if (!ready) { done(); return; }
+    send({ type: 'reset' }, 15000).then(done, done);
+  });
+  document.getElementById('btn-vars').addEventListener('click', function () {
+    var box = document.getElementById('vars-out');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!ready) { box.textContent = 'The kernel has not started yet. Run a cell first.'; box.hidden = false; return; }
+    if (busy) { return; }
+    setBusy(true);
+    send({ type: 'vars' }, 15000).then(function (d) {
+      box.textContent = d.output ? d.output : '(The kernel holds no variables.)';
+      box.hidden = false; setBusy(false);
+    });
+  });
+
+  /* run-all-twice groups */
+  function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
+  Array.prototype.forEach.call(document.querySelectorAll('.finalgroup'), function (g) {
+    var gcells = Array.prototype.slice.call(g.querySelectorAll('.cell[data-group]'));
+    var result = g.querySelector('.group-result');
+    var checkId = g.getAttribute('data-check');
+    function onePass() {
+      var outputs = [];
+      return send({ type: 'reset' }, 15000).then(function () {
+        var chain = Promise.resolve({ stopped: false });
+        gcells.forEach(function (cell, idx) {
+          chain = chain.then(function (state) {
+            if (state.stopped) { return state; }
+            return runCode(cell.querySelector('textarea').value).then(function (res) {
+              numberCell(cell); showOutput(cell, res);
+              outputs.push(res.output || '');
+              if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+              return state;
+            });
+          });
+        });
+        return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
+      });
+    }
+    g.querySelector('.run-all').addEventListener('click', function () {
+      if (busy) { return; }
+      setBusy(true);
+      result.textContent = 'Running...';
+      ensureKernel().then(function (ok) {
+        if (!ok) { result.textContent = NOLOAD; return; }
+        resetLabels();
+        return onePass().then(function (first) {
+          if (first.stopped) {
+            result.textContent = 'The run stopped at cell ' + first.at + ' of ' + gcells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+            return;
+          }
+          return onePass().then(function (second) {
+            if (second.stopped) { result.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+            var msg;
+            if (first.text === second.text) {
+              msg = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+            } else {
+              msg = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+            }
+            if (!checkId) { result.textContent = msg; return; }
+            var src = document.getElementById(checkId).textContent;
+            return send({ type: 'check', code: src, student: '' }, 15000).then(function (cr) {
+              result.textContent = msg + '\n\nCheck\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+            });
+          });
+        });
+      }).then(function () { setBusy(false); }, function () { setBusy(false); });
+    });
+    g.querySelector('.reset-all').addEventListener('click', function () {
+      gcells.forEach(function (cell) {
+        var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+      });
+      result.textContent = '';
+    });
+  });
+
+  /* selection widgets and the audit widget */
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="selects"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var right = 0, answered = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+        if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+        answered++;
+        var good = sel.value === row.getAttribute('data-answer');
+        if (good) { right++; }
+        fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+        fb.className = 'fb ' + (good ? 'good' : 'bad');
+      });
+      var sum = w.querySelector('.summary-line');
+      if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + (w.getAttribute('data-label') || 'items') + ' first. You have answered ' + answered + '.'; }
+      else { sum.textContent = right + ' of ' + rows.length + ' match.'; }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="audit"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var caught = 0, extra = 0, failTotal = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var box = row.querySelector('input'), fb = row.querySelector('.fb');
+        var fails = row.getAttribute('data-fail') === '1';
+        if (fails) { failTotal++; }
+        var why = row.getAttribute('data-why');
+        if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+        else if (fails && !box.checked) { fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+        else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+        else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+      });
+      w.querySelector('.summary-line').textContent = 'You flagged ' + caught + ' of ' + failTotal + ' correct lines and ' + extra + ' line(s) that should have been left alone.';
+    });
+  });
+})();
+</script>
+</body>
+</html>
