@@ -4,7 +4,7 @@ Lab materials and instructions for the Introduction to Geographic Information Sc
 
 ## Student access
 
-The course site is published with GitHub Pages. Once Pages is enabled and the first deployment succeeds, share this URL in Canvas:
+The course site is published with GitHub Pages. To turn on hosting, open **Settings → Pages** and select **GitHub Actions** as the build and deployment source. After the first deployment succeeds, share this URL in Canvas:
 
 <https://portelli-uiuc.github.io/403-IntroToGISci/>
 
