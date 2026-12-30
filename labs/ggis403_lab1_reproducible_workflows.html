@@ -85,7 +85,7 @@ dl.vocab dd { margin: 0 0 0 1.2rem; }
   display: block; width: 100%;
   font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
   color: #1b1b1b; background: var(--code-bg);
-  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  border: 1px solid #767676; border-left: 4px solid var(--blue);
   padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
 }
 .cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
@@ -122,8 +122,8 @@ pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6r
 .fb.bad { color: var(--bad); }
 td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
 td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
-#audit td:last-child { width: 50%; }
-#audit td.codeline { font-size: .82rem; }
+.widget[data-kind="audit"] td:last-child { width: 50%; }
+.widget[data-kind="audit"] td.codeline { font-size: .82rem; }
 .summary-line { margin-top: .6rem; font-weight: 600; }
 blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
 
@@ -138,14 +138,23 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule);
   .kernelbar, .cell .buttons { display: none; }
   details { display: block; }
 }
+
+.skip { position: absolute; left: .5rem; top: -4rem; background: #fff; color: var(--blue); padding: .5rem .8rem; border: 2px solid var(--blue); z-index: 20; }
+.skip:focus { top: .5rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.tablewrap { overflow-x: auto; max-width: 100%; }
+.tablewrap table { margin: .8rem 0; }
+.kernelbar:has(#vars-out:not([hidden])) { position: static; }
+@media (max-width: 600px) { th, td { padding: .3rem .4rem; } .widget select { max-width: 100%; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
 <div class="kernelbar" role="region" aria-label="Kernel controls">
+<a class="skip" href="#main">Skip to lab content</a>
   <div class="inner">
-    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Kernel: <span class="state" id="kernel-state" role="status">not started</span></span>
     <span>Cells run: <span class="state" id="run-count">0</span></span>
     <span class="spacer"></span>
     <button type="button" id="btn-vars">Show variables</button>
@@ -154,7 +163,8 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule);
   <pre id="vars-out" hidden></pre>
 </div>
 
-<main>
+<main id="main">
+<span class="sr-only" id="tabhelp">Press Tab to indent. To leave a code box with the keyboard, press Escape, then Tab.</span>
 <noscript><p><strong>This page needs JavaScript to run the Python cells.</strong></p></noscript>
 
 <p class="course">GGIS 403 &middot; Module 1</p>
@@ -220,7 +230,7 @@ print("Mean stage:", round(mean_stage, 2), "m")
 <div class="own">
   <h3>On Your Own</h3>
   <p>For each situation, choose the word that fits best, then check your choices.</p>
-  <div class="widget" id="scenarios">
+  <div class="widget" data-kind="selects" data-label="situations">
     <table>
       <thead><tr><th>Situation</th><th>Your choice</th></tr></thead>
       <tbody>
@@ -238,8 +248,8 @@ print("Mean stage:", round(mean_stage, 2), "m")
           <td><select aria-label="Situation 4"><option value="">Choose</option><option value="repro">Reproducibility</option><option value="repl">Replicability</option></select><div class="fb"></div></td></tr>
       </tbody>
     </table>
-    <button type="button" id="check-scenarios">Check my choices</button>
-    <div class="fb summary-line" id="scenario-summary"></div>
+    <button type="button" class="check">Check my choices</button>
+    <div class="fb summary-line"></div>
   </div>
 </div>
 
@@ -511,7 +521,7 @@ except Exception as e:
 <h3>Audit a workflow</h3>
 <p>The script below is invented, and it was written on one person's laptop. Tick every line that would fail, or give a different result, on another machine. Do not tick lines that are merely questionable choices.</p>
 
-<div class="widget" id="audit">
+<div class="widget" data-kind="audit">
   <table>
     <thead><tr><th>Line</th><th>Code</th><th>Would fail or differ?</th></tr></thead>
     <tbody>
@@ -531,8 +541,8 @@ except Exception as e:
         <td class="num">7</td><td class="codeline">pilot.to_file("pilot.shp")</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
     </tbody>
   </table>
-  <button type="button" id="check-audit">Check my audit</button>
-  <div class="fb summary-line" id="audit-summary"></div>
+  <button type="button" class="check">Check my audit</button>
+  <div class="fb summary-line"></div>
 </div>
 
 <div class="own">
@@ -612,7 +622,7 @@ for text, expected, label in tests:
 <div class="own">
   <h3>On Your Own</h3>
   <p>For each detail, decide whether the paragraph reports it.</p>
-  <div class="widget" id="methods">
+  <div class="widget" data-kind="selects" data-label="details">
     <table>
       <thead><tr><th>Detail</th><th>Your decision</th></tr></thead>
       <tbody>
@@ -627,8 +637,8 @@ for text, expected, label in tests:
         <tr data-answer="no" data-why="&ldquo;On request&rdquo; is not the same as deposited where anyone can retrieve it."><td>Data and code that anyone can retrieve</td><td><select aria-label="Detail 9"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
       </tbody>
     </table>
-    <button type="button" id="check-methods">Check my decisions</button>
-    <div class="fb summary-line" id="methods-summary"></div>
+    <button type="button" class="check">Check my decisions</button>
+    <div class="fb summary-line"></div>
   </div>
 
   <p>Now write the rule you would use to turn your count into a verdict. Complete the function so that a share of 0.8 or more is <em>repeatable</em>, a share from 0.5 up to 0.8 is <em>partly repeatable</em>, and anything lower is <em>not repeatable</em>.</p>
@@ -735,6 +745,7 @@ else:
 <h2><span>9. Restart and run all</span></h2>
 <p>The real test of a notebook is the one a stranger will give it: restart the kernel, then run every cell from the top. The four cells below make up a small notebook that fails that test in two ways. Press <strong>Restart and run all, twice</strong> to see what a fresh reader would see. The button restarts the kernel, runs the cells in page order, then does it all again and compares the two outputs. It also clears variables from earlier sections.</p>
 
+<div class="finalgroup">
 <div class="cell" data-id="f1" data-group="final">
   <div class="row"><div class="gutter in-label">In [ ]:</div>
 <textarea rows="5" aria-label="Notebook cell 1, imports">
@@ -771,10 +782,11 @@ flood_stage_m = 3.0   # meters; an invented threshold for this exercise
   <pre class="out empty" aria-live="polite">Output appears here.</pre>
 </div>
 <div class="buttons" style="margin-left:0">
-  <button type="button" class="run" id="btn-final">Restart and run all, twice</button>
-  <button type="button" class="reset" id="btn-final-reset">Reset all four cells</button>
+  <button type="button" class="run run-all">Restart and run all, twice</button>
+  <button type="button" class="reset reset-all">Reset all four cells</button>
 </div>
-<div class="checkout" id="final-result" style="margin-left:0" aria-live="polite"></div>
+<div class="checkout group-result" style="margin-left:0" aria-live="polite"></div>
+</div>
 
 <div class="own">
   <h3>On Your Own</h3>
@@ -814,6 +826,7 @@ Cell 4: delete it, or keep only a comment saying the setting moved to cell 1.</p
 <footer>
   <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. Next week: Spatial Data and Where It Comes From.</p>
 </footer>
+
 </main>
 
 <script type="text/js-worker" id="worker-src">
@@ -833,7 +846,6 @@ function tidy(err) {
 async function execute(code) {
   var result;
   try {
-    await py.loadPackagesFromImports(code);
     result = await py.runPythonAsync(code, { globals: ns });
     if (result !== undefined && result !== null) {
       if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
@@ -860,7 +872,10 @@ onmessage = async function (e) {
     return;
   }
   buf = '';
-  if (d.type === 'reset') {
+  if (d.type === 'load') {
+    try { await py.loadPackagesFromImports(d.code); postMessage({ id: d.id, output: '', error: '' }); }
+    catch (err) { postMessage({ id: d.id, output: '', error: tidy(err) }); }
+  } else if (d.type === 'reset') {
     newNamespace();
     postMessage({ id: d.id, output: '', error: '' });
   } else if (d.type === 'run') {
@@ -953,7 +968,12 @@ onmessage = async function (e) {
     return ensureKernel().then(function (ok) {
       if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
       setState('running', 'busy');
-      return send({ type: 'run', code: code }, 15000).then(function (res) {
+      var needsLoad = /^\s*(import|from)\s/m.test(code);
+      var first = needsLoad ? send({ type: 'load', code: code }, 120000) : Promise.resolve({});
+      return first.then(function (l) {
+        if (l.killed) { return l; }
+        return send({ type: 'run', code: code }, 15000);
+      }).then(function (res) {
         if (ready) { setState('idle'); }
         return res;
       });
@@ -1063,96 +1083,141 @@ onmessage = async function (e) {
     });
   });
 
-  /* Section 9: restart and run all, twice */
-  var finalCells = Array.prototype.slice.call(document.querySelectorAll('.cell[data-group="final"]'));
-  var finalOut = document.getElementById('final-result');
+  /* run-all-twice groups */
   function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
-  function onePass() {
-    var outputs = [];
-    return send({ type: 'reset' }, 15000).then(function () {
-      var chain = Promise.resolve({ stopped: false });
-      finalCells.forEach(function (cell, idx) {
-        chain = chain.then(function (state) {
-          if (state.stopped) { return state; }
-          return runCode(cell.querySelector('textarea').value).then(function (res) {
-            numberCell(cell); showOutput(cell, res);
-            outputs.push(res.output || '');
-            if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
-            return state;
+  Array.prototype.forEach.call(document.querySelectorAll('.finalgroup'), function (g) {
+    var gcells = Array.prototype.slice.call(g.querySelectorAll('.cell[data-group]'));
+    var result = g.querySelector('.group-result');
+    var checkId = g.getAttribute('data-check');
+    function onePass() {
+      var outputs = [];
+      return send({ type: 'reset' }, 15000).then(function () {
+        var chain = Promise.resolve({ stopped: false });
+        gcells.forEach(function (cell, idx) {
+          chain = chain.then(function (state) {
+            if (state.stopped) { return state; }
+            return runCode(cell.querySelector('textarea').value).then(function (res) {
+              numberCell(cell); showOutput(cell, res);
+              outputs.push(res.output || '');
+              if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+              return state;
+            });
           });
         });
+        return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
       });
-      return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
-    });
-  }
-  document.getElementById('btn-final').addEventListener('click', function () {
-    if (busy) { return; }
-    setBusy(true);
-    finalOut.textContent = 'Running...';
-    ensureKernel().then(function (ok) {
-      if (!ok) { finalOut.textContent = NOLOAD; return; }
-      resetLabels();
-      return onePass().then(function (first) {
-        if (first.stopped) {
-          finalOut.textContent = 'The run stopped at cell ' + first.at + ' of ' + finalCells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
-          return;
-        }
-        return onePass().then(function (second) {
-          if (second.stopped) { finalOut.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
-          if (first.text === second.text) {
-            finalOut.textContent = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
-          } else {
-            finalOut.textContent = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+    }
+    g.querySelector('.run-all').addEventListener('click', function () {
+      if (busy) { return; }
+      setBusy(true);
+      result.textContent = 'Running...';
+      ensureKernel().then(function (ok) {
+        if (!ok) { result.textContent = NOLOAD; return; }
+        resetLabels();
+        return onePass().then(function (first) {
+          if (first.stopped) {
+            result.textContent = 'The run stopped at cell ' + first.at + ' of ' + gcells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+            return;
           }
+          return onePass().then(function (second) {
+            if (second.stopped) { result.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+            var msg;
+            if (first.text === second.text) {
+              msg = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+            } else {
+              msg = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+            }
+            if (!checkId) { result.textContent = msg; return; }
+            var src = document.getElementById(checkId).textContent;
+            return send({ type: 'check', code: src, student: '' }, 15000).then(function (cr) {
+              result.textContent = msg + '\n\nCheck\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+            });
+          });
         });
+      }).then(function () { setBusy(false); }, function () { setBusy(false); });
+    });
+    g.querySelector('.reset-all').addEventListener('click', function () {
+      gcells.forEach(function (cell) {
+        var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
       });
-    }).then(function () { setBusy(false); }, function () { setBusy(false); });
-  });
-  document.getElementById('btn-final-reset').addEventListener('click', function () {
-    finalCells.forEach(function (cell) {
-      var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
-      var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+      result.textContent = '';
     });
-    finalOut.textContent = '';
   });
 
-  /* Section 1 and 7: selection checkers */
-  function checkSelects(rootId, summaryId, label) {
-    var rows = document.querySelectorAll('#' + rootId + ' tbody tr');
-    var right = 0, answered = 0;
-    Array.prototype.forEach.call(rows, function (row) {
-      var sel = row.querySelector('select'), fb = row.querySelector('.fb');
-      if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
-      answered++;
-      var good = sel.value === row.getAttribute('data-answer');
-      if (good) { right++; }
-      fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
-      fb.className = 'fb ' + (good ? 'good' : 'bad');
+  /* selection widgets and the audit widget */
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="selects"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var right = 0, answered = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+        if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+        answered++;
+        var good = sel.value === row.getAttribute('data-answer');
+        if (good) { right++; }
+        fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+        fb.className = 'fb ' + (good ? 'good' : 'bad');
+      });
+      var sum = w.querySelector('.summary-line');
+      if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + (w.getAttribute('data-label') || 'items') + ' first. You have answered ' + answered + '.'; }
+      else { sum.textContent = right + ' of ' + rows.length + ' match.'; }
     });
-    var sum = document.getElementById(summaryId);
-    if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + label + ' first. You have answered ' + answered + '.'; sum.className = 'fb summary-line'; }
-    else { sum.textContent = right + ' of ' + rows.length + ' match.'; sum.className = 'fb summary-line'; }
-  }
-  document.getElementById('check-scenarios').addEventListener('click', function () { checkSelects('scenarios', 'scenario-summary', 'situations'); });
-  document.getElementById('check-methods').addEventListener('click', function () { checkSelects('methods', 'methods-summary', 'details'); });
-
-  /* Section 6: audit */
-  document.getElementById('check-audit').addEventListener('click', function () {
-    var rows = document.querySelectorAll('#audit tbody tr');
-    var caught = 0, missed = 0, extra = 0, failTotal = 0;
-    Array.prototype.forEach.call(rows, function (row) {
-      var box = row.querySelector('input'), fb = row.querySelector('.fb');
-      var fails = row.getAttribute('data-fail') === '1';
-      if (fails) { failTotal++; }
-      var why = row.getAttribute('data-why');
-      if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
-      else if (fails && !box.checked) { missed++; fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
-      else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
-      else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
-    });
-    var sum = document.getElementById('audit-summary');
-    sum.textContent = 'You caught ' + caught + ' of ' + failTotal + ' failing lines and flagged ' + extra + ' line(s) that would run the same way.';
   });
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="audit"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var caught = 0, extra = 0, failTotal = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var box = row.querySelector('input'), fb = row.querySelector('.fb');
+        var fails = row.getAttribute('data-fail') === '1';
+        if (fails) { failTotal++; }
+        var why = row.getAttribute('data-why');
+        if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+        else if (fails && !box.checked) { fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+        else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+        else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+      });
+      w.querySelector('.summary-line').textContent = 'You flagged ' + caught + ' of ' + failTotal + ' correct lines and ' + extra + ' line(s) that should have been left alone.';
+    });
+  });
+  /* accessibility setup: labels, table scrolling, live regions */
+  (function () {
+    var n = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('main table'), function (t) {
+      Array.prototype.forEach.call(t.querySelectorAll('thead th'), function (th) { if (!th.hasAttribute('scope')) { th.setAttribute('scope', 'col'); } });
+      var wrap = document.createElement('div');
+      var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); }).join(', ');
+      wrap.className = 'tablewrap'; wrap.setAttribute('role', 'region'); wrap.setAttribute('tabindex', '0');
+      wrap.setAttribute('aria-label', 'Table with columns ' + heads);
+      t.parentNode.insertBefore(wrap, t); wrap.appendChild(t);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.widget tbody tr'), function (row) {
+      n++;
+      var cells = row.querySelectorAll('td');
+      var textCell = row.querySelector('.codeline') || cells[0];
+      if (textCell && textCell.classList.contains('num')) { textCell = cells[1]; }
+      textCell.id = 'w' + n + '-t';
+      var fb = row.querySelector('.fb'); if (fb) { fb.id = 'w' + n + '-f'; }
+      var sel = row.querySelector('select');
+      if (sel) { sel.removeAttribute('aria-label'); sel.setAttribute('aria-labelledby', textCell.id); if (fb) { sel.setAttribute('aria-describedby', fb.id); } }
+      var box = row.querySelector('input[type="checkbox"]');
+      if (box) {
+        var lab = box.parentNode; lab.id = 'w' + n + '-l';
+        box.setAttribute('aria-labelledby', textCell.id + ' ' + lab.id);
+        if (fb) { box.setAttribute('aria-describedby', fb.id); }
+      }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.summary-line'), function (e) { e.setAttribute('role', 'status'); });
+    Array.prototype.forEach.call(document.querySelectorAll('textarea'), function (t) { t.setAttribute('aria-describedby', 'tabhelp'); });
+    Array.prototype.forEach.call(document.querySelectorAll('pre.answer'), function (p) {
+      p.setAttribute('tabindex', '0'); p.setAttribute('role', 'region');
+      p.setAttribute('aria-label', 'Sample answer code, cell ' + (p.getAttribute('data-for') || ''));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('a[target="_blank"]'), function (a) {
+      var s = document.createElement('span'); s.className = 'sr-only'; s.textContent = ' (opens in a new tab)'; a.appendChild(s);
+    });
+  })();
 })();
 </script>
 </body>
