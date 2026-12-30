@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGIS 403 Lab 1. Foundations of Reproducible Workflows</title>
+<style>
+:root {
+  --blue: #13294b;
+  --orange: #ff5f05;
+  --hilite: #ffe1cf;
+  --text: #222;
+  --muted: #555;
+  --rule: #c9c9c9;
+  --code-bg: #f6f6f3;
+  --ok: #1e6b35;
+  --bad: #9c2a14;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible,
+input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.kernelbar {
+  position: sticky; top: 0; z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.kernelbar .inner {
+  max-width: 52rem; margin: 0 auto; padding: .45rem 1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center;
+}
+.kernelbar .spacer { flex: 1; }
+.kernelbar .state { font-family: Consolas, Menlo, monospace; font-size: .85rem; }
+#kernel-state.busy { color: #8a4b00; }
+#kernel-state.err { color: var(--bad); }
+#vars-out {
+  max-width: 52rem; margin: 0 auto; padding: 0 1rem .5rem;
+  font-family: Consolas, Menlo, monospace; font-size: .85rem; white-space: pre-wrap;
+  max-height: 9rem; overflow: auto;
+}
+
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--blue); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: .2rem 0 .6rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; }
+h2 span { background: var(--hilite); padding: .1rem .45rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.course { margin: 0; color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.head-rule { border: 0; border-top: 3px solid var(--orange); width: 5rem; margin: 1rem 0 1.2rem; }
+
+p { margin: .7rem 0; }
+ul, ol { margin: .6rem 0; padding-left: 1.5rem; }
+li { margin: .25rem 0; }
+code, .mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .92em; }
+p code, li code, td code { background: #eeeeea; padding: 0 .25rem; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0 0; }
+
+table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .97rem; }
+th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #efefef; font-weight: 600; }
+
+dl.vocab { margin: .6rem 0; }
+dl.vocab dt { font-weight: 700; margin-top: .55rem; }
+dl.vocab dd { margin: 0 0 0 1.2rem; }
+
+.note { color: var(--muted); font-size: .95rem; border-left: 2px solid var(--rule); padding-left: .8rem; }
+
+/* notebook-style cells */
+.cell { margin: 1.2rem 0; }
+.cell .row { display: grid; grid-template-columns: 4.6rem 1fr; gap: .5rem; }
+.gutter { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); padding-top: .55rem; text-align: right; }
+.cell textarea {
+  display: block; width: 100%;
+  font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
+  color: #1b1b1b; background: var(--code-bg);
+  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
+}
+.cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+button {
+  font: inherit; font-size: .88rem; cursor: pointer;
+  border: 1px solid var(--blue); background: #fff; color: var(--blue);
+  padding: .2rem .7rem; border-radius: 2px;
+}
+button.run { background: var(--blue); color: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.out {
+  margin: .35rem 0 0; padding: .4rem .7rem; min-height: 1.9rem;
+  font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: 4px solid transparent; background: #fff;
+}
+.out.empty { color: var(--muted); font-family: inherit; font-style: italic; }
+.out.err { color: var(--bad); border-left-color: var(--bad); }
+.checkout {
+  margin: .4rem 0 0 5.1rem; padding: .4rem .7rem; font-size: .93rem;
+  border-left: 4px solid var(--orange); background: #fff8f3; white-space: pre-wrap;
+}
+.checkout:empty { display: none; }
+
+.own { margin: 1.8rem 0; padding-left: 1rem; border-left: 4px solid var(--orange); }
+.own > h3 { margin-top: 0; font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6rem .8rem; overflow: auto; font-size: .88rem; }
+
+.widget { margin: 1rem 0; }
+.widget select { font: inherit; padding: .15rem .3rem; }
+.fb { font-size: .93rem; margin-top: .25rem; }
+.fb.good { color: var(--ok); }
+.fb.bad { color: var(--bad); }
+td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
+td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
+#audit td:last-child { width: 50%; }
+#audit td.codeline { font-size: .82rem; }
+.summary-line { margin-top: .6rem; font-weight: 600; }
+blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
+
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 600px) {
+  .cell .row { grid-template-columns: 1fr; }
+  .gutter { text-align: left; padding-top: 0; }
+  .cell .buttons, .checkout { margin-left: 0; }
+}
+@media print {
+  .kernelbar, .cell .buttons { display: none; }
+  details { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="kernelbar" role="region" aria-label="Kernel controls">
+  <div class="inner">
+    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Cells run: <span class="state" id="run-count">0</span></span>
+    <span class="spacer"></span>
+    <button type="button" id="btn-vars">Show variables</button>
+    <button type="button" id="btn-restart">Restart kernel</button>
+  </div>
+  <pre id="vars-out" hidden></pre>
+</div>
+
+<main>
+<noscript><p><strong>This page needs JavaScript to run the Python cells.</strong></p></noscript>
+
+<p class="course">GGIS 403 &middot; Module 1</p>
+<h1>Lab 1. Foundations of Reproducible Workflows</h1>
+<hr class="head-rule">
+
+<p>This lab is the interactive companion to your written overview. You will run short pieces of Python in your browser, break them on purpose, and repair them. Plan for two to three hours. You do not need to have programmed before.</p>
+<p>The gray boxes are cells. Edit the code, then press <strong>Run</strong> (or Shift+Enter). The cells share one kernel, as they do in a Jupyter notebook, so a variable you create in one cell stays available in the cells you run after it. That is useful, and it is also the source of most reproducibility problems, so watch the order in which you run things.</p>
+<p class="note">Your edits are not saved. If you reload the page, every cell returns to its starting code. Nothing you type leaves your browser. The first run downloads Python and needs an internet connection. To move out of a code box with the keyboard, press Esc and then Tab.</p>
+
+<h2><span>Learning Objectives</span></h2>
+<p>By the end of this week you will be able to:</p>
+<ol>
+  <li>Write a documented notebook that another person can rerun from top to bottom without changes. <em>(CLO 7)</em></li>
+  <li>Complete a reproducibility checklist for a short workflow and name each step that would fail on another machine. <em>(CLO 7)</em></li>
+  <li>Judge whether a published spatial analysis reports enough detail to be repeated. <em>(CLO 7, CLO 3)</em></li>
+  <li>Write a one-line statement that documents your use of an AI tool on graded work. <em>(CLO 7)</em></li>
+</ol>
+
+<table>
+  <thead><tr><th>Objective</th><th>Where you will practice it</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Sections 2, 3, 4 and 9</td></tr>
+    <tr><td>2</td><td>Sections 5 and 6</td></tr>
+    <tr><td>3</td><td>Section 7</td></tr>
+    <tr><td>4</td><td>Section 8</td></tr>
+  </tbody>
+</table>
+
+<h2><span>New Vocabulary</span></h2>
+<dl class="vocab">
+  <dt>reproducibility</dt><dd>the ability of another person to rerun your code on your data and obtain the same result</dd>
+  <dt>replicability</dt><dd>the ability to reach consistent findings when a study is repeated with new data</dd>
+  <dt>Jupyter notebook</dt><dd>a document that combines code, output, and explanatory text in one file</dd>
+  <dt>cell</dt><dd>a block of code or text in a notebook that runs or renders as a unit</dd>
+  <dt>kernel</dt><dd>the process that runs the code in a notebook</dd>
+  <dt>environment</dt><dd>the set of software and package versions in which code runs</dd>
+  <dt>dependency</dt><dd>a package or file that code needs in order to run</dd>
+  <dt>documentation</dt><dd>written explanation of what code does and why a choice was made</dd>
+  <dt>workflow</dt><dd>the ordered steps that lead from raw data to a final result</dd>
+</dl>
+
+<h2><span>1. Reproducible or replicable?</span></h2>
+<p>People use these two words as if they meant the same thing. They do not. <strong>Reproducibility</strong> asks whether someone else can take your code and your data and get your numbers. <strong>Replicability</strong> asks whether a new study, with new data, finds the same kind of result. A <strong>workflow</strong> is the ordered set of steps between the raw data and the number you report, and reproducibility is a property of that workflow.</p>
+<p>Here is a very small workflow. Run it twice.</p>
+
+<div class="cell" data-id="c1">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="6" aria-label="Python code, section 1 example">
+# Raw data: stage height of a stream gauge in meters (invented values)
+stream_gauge_m = [2.1, 2.4, 2.2, 3.0, 2.8]
+
+# Step: summarize
+mean_stage = sum(stream_gauge_m) / len(stream_gauge_m)
+print("Mean stage:", round(mean_stage, 2), "m")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>Same code and same data gave the same answer, which is reproducibility. If you collected five new readings and ran the same code, you would be attempting a replication, and the answer could legitimately differ.</p>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>For each situation, choose the word that fits best, then check your choices.</p>
+  <div class="widget" id="scenarios">
+    <table>
+      <thead><tr><th>Situation</th><th>Your choice</th></tr></thead>
+      <tbody>
+        <tr data-answer="repro" data-why="A classmate used your code and your data, so this tests reproducibility.">
+          <td>A classmate runs your notebook with your data file and gets your table.</td>
+          <td><select aria-label="Situation 1"><option value="">Choose</option><option value="repro">Reproducibility</option><option value="repl">Replicability</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="repl" data-why="A different year of imagery is new data, so this tests replicability.">
+          <td>A team repeats a flood-mapping study with imagery from a different year and finds a similar pattern.</td>
+          <td><select aria-label="Situation 2"><option value="">Choose</option><option value="repro">Reproducibility</option><option value="repl">Replicability</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="repro" data-why="Same code, same data, different result. That is a reproducibility failure, and it is the kind this lab is about.">
+          <td>You reinstall Python, rerun your own analysis from six months ago, and the numbers change.</td>
+          <td><select aria-label="Situation 3"><option value="">Choose</option><option value="repro">Reproducibility</option><option value="repl">Replicability</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="repl" data-why="New field measurements at the same site are new data, so this tests replicability.">
+          <td>Someone checks your conclusion by collecting new measurements at the same site.</td>
+          <td><select aria-label="Situation 4"><option value="">Choose</option><option value="repro">Reproducibility</option><option value="repl">Replicability</option></select><div class="fb"></div></td></tr>
+      </tbody>
+    </table>
+    <button type="button" id="check-scenarios">Check my choices</button>
+    <div class="fb summary-line" id="scenario-summary"></div>
+  </div>
+</div>
+
+<h2><span>2. Notebooks, cells, and the kernel</span></h2>
+<p>A <strong>Jupyter notebook</strong> keeps code, output, and explanation together in one file. It is made of <strong>cells</strong>. When you run a cell, a <strong>kernel</strong> executes the code and remembers every variable it created. The kernel does not care what order the cells appear in on the page. It only knows the order in which you ran them.</p>
+<p>That gap is where trouble starts. The three cells below are in a sensible order on the page. You will run them in a different order and watch what happens. Use <strong>Show variables</strong> in the bar at the top of the page whenever you want to see what the kernel is holding.</p>
+
+<div class="cell" data-id="c2a">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="2" aria-label="Python code, cell 2.1">
+rate = 0.5
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="cell" data-id="c2b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="3" aria-label="Python code, cell 2.2">
+rainfall_mm = 40
+print("Runoff:", rainfall_mm * rate, "mm")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="cell" data-id="c2c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="2" aria-label="Python code, cell 2.3">
+rate = 0.8
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <ol>
+    <li>Press <strong>Restart kernel</strong> in the top bar, then run the second cell (2.2) first. Read the error. Which name does Python say it does not know?</li>
+    <li>Run 2.1, then 2.2. Write down the runoff value.</li>
+    <li>Run 2.3, then run 2.2 again. Write down the new runoff value, then press <strong>Show variables</strong>.</li>
+  </ol>
+  <p>Read the page from top to bottom. Cell 2.2 sits above the line that sets <code>rate = 0.8</code>, so a person rerunning the file from the top would get your first number, not your second. Your screen and the file now disagree. Write one sentence for your written overview that explains why this makes a notebook hard to reproduce.</p>
+</div>
+
+<h2><span>3. Documenting what you did</span></h2>
+<p><strong>Documentation</strong> is the written explanation of what code does and why a choice was made. Three layers work together. Markdown cells explain the analysis in sentences. A docstring, the quoted text at the top of a function, says what the function takes in and gives back. A comment says why a line exists when the reason is not obvious. Comments that only repeat the code (<code># add one</code> above <code>x = x + 1</code>) help no one.</p>
+<p>The function below works, but a stranger could not tell what it is for.</p>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <ol>
+    <li>Rename <code>f</code> to <code>percent_change</code>.</li>
+    <li>Add a docstring that says what the function calculates, what <code>a</code> and <code>b</code> stand for, and what it returns.</li>
+    <li>Add one comment that explains why the first reading, <code>a</code>, cannot be zero.</li>
+  </ol>
+  <div class="cell" data-id="c3" data-check="chk-c3">
+    <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="6" aria-label="Python code, section 3 exercise">
+def f(a, b):
+    return (b - a) / a * 100
+
+print(f(2.0, 2.5))
+</textarea></div>
+    <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+    <pre class="out empty" aria-live="polite">Output appears here.</pre>
+    <div class="checkout" aria-live="polite"></div>
+  </div>
+  <details><summary>Hint</summary><p>A docstring is a string in triple quotes placed on the first line inside the function. A comment starts with <code>#</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c3">def percent_change(a, b):
+    """Return the percent change from reading a to reading b.
+
+    a: the earlier gauge reading in meters (must not be zero)
+    b: the later gauge reading in meters
+    """
+    # Dividing by a means a zero reading would crash the calculation.
+    return (b - a) / a * 100
+
+print(percent_change(2.0, 2.5))</pre></details>
+</div>
+<script type="text/x-python" id="chk-c3">
+fn = globals().get("percent_change")
+if fn is None:
+    print("fix: define a function named percent_change.")
+else:
+    if abs(fn(2.0, 2.5) - 25.0) < 1e-9:
+        print("ok: percent_change(2.0, 2.5) returns 25.0.")
+    else:
+        print("fix: percent_change(2.0, 2.5) should return 25.0.")
+    doc = (fn.__doc__ or "").strip()
+    if len(doc) >= 40:
+        print("ok: docstring found (" + str(len(doc)) + " characters).")
+    else:
+        print("fix: add a docstring of at least a sentence that explains a, b, and the return value.")
+    comments = [ln for ln in _student_code.splitlines() if ln.strip().startswith("#")]
+    if comments:
+        print("ok: " + str(len(comments)) + " comment line(s) found. Read yours: does it say why, not just what?")
+    else:
+        print("fix: add a comment that starts with #.")
+</script>
+
+<h2><span>4. Environments and dependencies</span></h2>
+<p>Code runs inside an <strong>environment</strong>: a particular version of Python plus a particular set of installed packages. A <strong>dependency</strong> is any package or file your code needs in order to run. If your environment has a package and someone else's does not, your notebook fails on their machine even though nothing in the notebook is wrong.</p>
+
+<div class="cell" data-id="c4a">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="5" aria-label="Python code, section 4 example">
+import sys
+
+print("Python version:", sys.version.split()[0])
+print("Operating system:", sys.platform)
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The operating system line will not say <code>linux</code>, which is what you will see on the I-GUIDE platform. This browser session is a different environment from the one your assignments run in. When you record an environment in a notebook, you are recording exactly these facts.</p>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish the function so it returns the names that cannot be imported. Then call it with <code>["geopandas", "rasterio"]</code> and compare your result with what you expect on I-GUIDE.</p>
+  <div class="cell" data-id="c4b" data-check="chk-c4b">
+    <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="13" aria-label="Python code, section 4 exercise">
+import importlib.util
+
+def check_dependencies(names):
+    """Return the names from the list that cannot be imported."""
+    missing = []
+    for name in names:
+        # find_spec returns None when Python cannot find the package
+        found = importlib.util.find_spec(name)
+        # TODO: if found is None, add name to the missing list
+    return missing
+
+print(check_dependencies(["json", "csv", "a_package_nobody_installed"]))
+</textarea></div>
+    <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+    <pre class="out empty" aria-live="polite">Output appears here.</pre>
+    <div class="checkout" aria-live="polite"></div>
+  </div>
+  <details><summary>Hint</summary><p>Use <code>if found is None:</code> and then <code>missing.append(name)</code> on the next, indented line.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c4b">import importlib.util
+
+def check_dependencies(names):
+    """Return the names from the list that cannot be imported."""
+    missing = []
+    for name in names:
+        found = importlib.util.find_spec(name)
+        if found is None:
+            missing.append(name)
+    return missing
+
+print(check_dependencies(["json", "csv", "a_package_nobody_installed"]))</pre></details>
+</div>
+<script type="text/x-python" id="chk-c4b">
+try:
+    result = check_dependencies(["json", "not_a_real_pkg_1", "csv", "not_a_real_pkg_2"])
+except Exception as e:
+    result = None
+    print("fix: the function raised an error: " + str(e))
+if result is not None:
+    if result == ["not_a_real_pkg_1", "not_a_real_pkg_2"]:
+        print("ok: only the two missing names came back, in order.")
+    else:
+        print("fix: expected ['not_a_real_pkg_1', 'not_a_real_pkg_2'] but got " + repr(result) + ".")
+</script>
+
+<h2><span>5. Two failures you can cause on purpose</span></h2>
+<p>Two problems account for a large share of notebooks that will not rerun. The first is a file path that exists on only one computer. The second is a random step that gives a different answer each time.</p>
+
+<h3>A path that belongs to one machine</h3>
+<div class="cell" data-id="c5a">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="7" aria-label="Python code, absolute path example">
+path = "C:/Users/raechel/Documents/gauge.csv"
+
+try:
+    open(path)
+except FileNotFoundError:
+    print("This path exists only on one computer:", path)
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>A relative path, which names a file by its place next to the notebook, works wherever the file travels with the notebook. The cell below writes a small file and reads it back. When a notebook builds its own data like this, no outside path is needed at all.</p>
+
+<div class="cell" data-id="c5b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="12" aria-label="Python code, relative path example">
+import csv
+
+# Write a small data file next to the notebook
+with open("gauge.csv", "w", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["day", "stage_m"])
+    writer.writerows([[1, 2.1], [2, 2.4], [3, 2.2]])
+
+# Read it back by its relative name
+with open("gauge.csv") as f:
+    rows = list(csv.DictReader(f))
+print(rows[0])
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<h3>A result that changes every time</h3>
+<p>Run the cell below three times and watch the numbers. A <strong>seed</strong> fixes the starting point of the random number generator, so the same code draws the same values.</p>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Add one line that sets a seed so that two runs of this cell print the same list. The check button runs your code twice in separate, clean sessions and compares the output, which is the test another person would apply.</p>
+  <div class="cell" data-id="c5c" data-check="chk-c5c">
+    <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="5" aria-label="Python code, seed exercise">
+import random
+
+readings = random.sample(range(1, 101), 5)
+print(readings)
+</textarea></div>
+    <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+    <pre class="out empty" aria-live="polite">Output appears here.</pre>
+    <div class="checkout" aria-live="polite"></div>
+  </div>
+  <details><summary>Hint</summary><p>The function is <code>random.seed(</code> followed by any whole number <code>)</code>. It has to run before the line that draws the sample.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5c">import random
+
+random.seed(403)
+readings = random.sample(range(1, 101), 5)
+print(readings)</pre></details>
+</div>
+<script type="text/x-python" id="chk-c5c">
+import io, contextlib
+
+def _run_clean(code):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        exec(code, {"__name__": "__main__"})
+    return buf.getvalue().strip()
+
+try:
+    first = _run_clean(_student_code)
+    second = _run_clean(_student_code)
+    print("Run 1: " + first)
+    print("Run 2: " + second)
+    if first == second:
+        print("ok: both runs match. A different person would get this list too.")
+    else:
+        print("fix: the two runs differ. Set a seed before the line that draws the sample.")
+except Exception as e:
+    print("fix: your code raised an error when run on its own: " + str(e))
+</script>
+
+<h2><span>6. The reproducibility checklist</span></h2>
+<p>A reproducibility checklist turns the problems above into questions you can ask of any notebook before you submit it. For this course, ask these five.</p>
+<ol>
+  <li>Does it run from top to bottom after a kernel restart, with no errors?</li>
+  <li>Does every file path work on a computer that is not yours?</li>
+  <li>Are the packages and their versions recorded?</li>
+  <li>Is every random step seeded?</li>
+  <li>Are the data source and your use of any AI tool documented?</li>
+</ol>
+
+<h3>Audit a workflow</h3>
+<p>The script below is invented, and it was written on one person's laptop. Tick every line that would fail, or give a different result, on another machine. Do not tick lines that are merely questionable choices.</p>
+
+<div class="widget" id="audit">
+  <table>
+    <thead><tr><th>Line</th><th>Code</th><th>Would fail or differ?</th></tr></thead>
+    <tbody>
+      <tr data-fail="1" data-why="Environment. The script needs geopandas, and nothing records that the package or its version is required.">
+        <td class="num">1</td><td class="codeline">import geopandas as gpd</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="Absolute path. The Desktop folder of this laptop does not exist on anyone else's computer.">
+        <td class="num">2</td><td class="codeline">tracts = gpd.read_file("C:/Users/rb/Desktop/tracts.shp")</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="Hidden state. min_pop is not defined anywhere in this script. It was probably set in a cell that was run once and then deleted.">
+        <td class="num">3</td><td class="codeline">tracts = tracts[tracts["pop"] &gt; min_pop]</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
+      <tr data-fail="1" data-why="Unseeded randomness. Each run draws a different set of 50 tracts.">
+        <td class="num">4</td><td class="codeline">pilot = tracts.sample(50)</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="This line reruns the same way everywhere. Whether this projection suits an area calculation is a different question, and you will take it up in Module 3.">
+        <td class="num">5</td><td class="codeline">pilot = pilot.to_crs(epsg=3857)</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="Pure calculation on data already in memory. It gives the same result on any machine that reached this line in the same state.">
+        <td class="num">6</td><td class="codeline">area_km2 = pilot.geometry.area.sum() / 1e6</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
+      <tr data-fail="0" data-why="A relative output name. It lands next to the notebook wherever the notebook runs.">
+        <td class="num">7</td><td class="codeline">pilot.to_file("pilot.shp")</td><td><label><input type="checkbox"> Yes</label><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" id="check-audit">Check my audit</button>
+  <div class="fb summary-line" id="audit-summary"></div>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Some checklist items can be tested by a program. Finish <code>find_red_flags</code> so it reports two problems: an absolute path (a line containing <code>C:/</code> or <code>/Users/</code>) and random sampling in a script that never sets a seed.</p>
+  <div class="cell" data-id="c6" data-check="chk-c6">
+    <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="17" aria-label="Python code, red flag finder">
+script = """import random
+data = open("C:/Users/rb/Desktop/gauge.csv")
+sample = random.sample(range(100), 5)
+"""
+
+def find_red_flags(script):
+    """Return a list of (line number, problem) pairs."""
+    flags = []
+    has_seed = "seed" in script
+    for number, line in enumerate(script.splitlines(), start=1):
+        if "C:/" in line or "/Users/" in line:
+            flags.append((number, "absolute path"))
+        # TODO: if the line uses random.sample and the script has no seed,
+        # add (number, "unseeded random step")
+    return flags
+
+print(find_red_flags(script))
+</textarea></div>
+    <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+    <pre class="out empty" aria-live="polite">Output appears here.</pre>
+    <div class="checkout" aria-live="polite"></div>
+  </div>
+  <details><summary>Hint</summary><p>The new test has the same shape as the one above it: an <code>if</code> with a condition joined by <code>and</code>. Use <code>not has_seed</code> for the second half.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c6">script = """import random
+data = open("C:/Users/rb/Desktop/gauge.csv")
+sample = random.sample(range(100), 5)
+"""
+
+def find_red_flags(script):
+    """Return a list of (line number, problem) pairs."""
+    flags = []
+    has_seed = "seed" in script
+    for number, line in enumerate(script.splitlines(), start=1):
+        if "C:/" in line or "/Users/" in line:
+            flags.append((number, "absolute path"))
+        if "random.sample" in line and not has_seed:
+            flags.append((number, "unseeded random step"))
+    return flags
+
+print(find_red_flags(script))</pre></details>
+</div>
+<script type="text/x-python" id="chk-c6">
+tests = [
+    ('data = open("C:/Users/rb/a.csv")', 1, "an absolute path"),
+    ("import random\nx = random.sample(range(10), 3)", 1, "an unseeded random step"),
+    ("import random\nrandom.seed(1)\nx = random.sample(range(10), 3)", 0, "a seeded random step"),
+    ("x = 1 + 1", 0, "a clean script"),
+]
+for text, expected, label in tests:
+    try:
+        found = len(find_red_flags(text))
+    except Exception as e:
+        print("fix: the function raised an error on " + label + ": " + str(e))
+        continue
+    if found == expected:
+        print("ok: " + label + " gave " + str(found) + " flag(s).")
+    else:
+        print("fix: " + label + " should give " + str(expected) + " flag(s) but gave " + str(found) + ".")
+</script>
+
+<h2><span>7. Could you repeat a published analysis?</span></h2>
+<p>Reading a methods section as a reproducibility test is a skill separate from judging whether the result is correct. You are asking one question: does this text tell me enough to do it again? The paragraph below is invented for this lab. It imitates the level of detail found in many real papers.</p>
+
+<blockquote class="invented">
+  <p>We mapped areas at risk of flooding in the study county. Elevation data were used to find low-lying land, and a buffer was drawn around streams. Areas that were both low and close to a stream were classified as high risk. The analysis was carried out in ArcGIS Pro. Results show that 18% of the county is at high risk. Data and code are available on request.</p>
+</blockquote>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>For each detail, decide whether the paragraph reports it.</p>
+  <div class="widget" id="methods">
+    <table>
+      <thead><tr><th>Detail</th><th>Your decision</th></tr></thead>
+      <tbody>
+        <tr data-answer="no" data-why="It says only &ldquo;elevation data.&rdquo; No provider, product name, or date."><td>The source and date of the elevation data</td><td><select aria-label="Detail 1"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="no" data-why="No cell size is given, and flood patterns depend on it."><td>The resolution of the elevation data</td><td><select aria-label="Detail 2"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="no" data-why="No coordinate reference system appears, so a buffer distance could not be interpreted anyway."><td>The coordinate reference system</td><td><select aria-label="Detail 3"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="no" data-why="&ldquo;A buffer&rdquo; has no distance."><td>The buffer distance</td><td><select aria-label="Detail 4"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="no" data-why="&ldquo;Low-lying&rdquo; is never turned into a number."><td>The elevation cutoff for &ldquo;low-lying&rdquo;</td><td><select aria-label="Detail 5"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="yes" data-why="ArcGIS Pro is named."><td>The software</td><td><select aria-label="Detail 6"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="no" data-why="The version is missing, and tool behavior changes between versions."><td>The software version</td><td><select aria-label="Detail 7"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="yes" data-why="The rule is stated in words: both low and close to a stream."><td>The rule that combines the layers</td><td><select aria-label="Detail 8"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+        <tr data-answer="no" data-why="&ldquo;On request&rdquo; is not the same as deposited where anyone can retrieve it."><td>Data and code that anyone can retrieve</td><td><select aria-label="Detail 9"><option value="">Choose</option><option value="yes">Reported</option><option value="no">Not reported</option></select><div class="fb"></div></td></tr>
+      </tbody>
+    </table>
+    <button type="button" id="check-methods">Check my decisions</button>
+    <div class="fb summary-line" id="methods-summary"></div>
+  </div>
+
+  <p>Now write the rule you would use to turn your count into a verdict. Complete the function so that a share of 0.8 or more is <em>repeatable</em>, a share from 0.5 up to 0.8 is <em>partly repeatable</em>, and anything lower is <em>not repeatable</em>.</p>
+  <div class="cell" data-id="c7" data-check="chk-c7">
+    <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="11" aria-label="Python code, verdict function">
+def repeatability_verdict(n_reported, n_total):
+    """Turn a count of reported details into a verdict."""
+    share = n_reported / n_total
+    if share >= 0.8:
+        return "repeatable"
+    # TODO: add the middle case ("partly repeatable")
+    # and the last case ("not repeatable")
+
+print(repeatability_verdict(2, 9))
+</textarea></div>
+    <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+    <pre class="out empty" aria-live="polite">Output appears here.</pre>
+    <div class="checkout" aria-live="polite"></div>
+  </div>
+  <details><summary>Hint</summary><p>Use <code>elif share &gt;= 0.5:</code> for the middle case and a plain <code>else:</code> for the last.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c7">def repeatability_verdict(n_reported, n_total):
+    """Turn a count of reported details into a verdict."""
+    share = n_reported / n_total
+    if share >= 0.8:
+        return "repeatable"
+    elif share >= 0.5:
+        return "partly repeatable"
+    else:
+        return "not repeatable"
+
+print(repeatability_verdict(2, 9))</pre></details>
+  <p>For your written overview, state in two sentences whether you could repeat this analysis, and name the two missing details that would block you most.</p>
+</div>
+<script type="text/x-python" id="chk-c7">
+cases = [(9, 9, "repeatable"), (8, 9, "repeatable"), (5, 9, "partly repeatable"), (4, 9, "not repeatable"), (2, 9, "not repeatable")]
+for n, total, expected in cases:
+    try:
+        got = repeatability_verdict(n, total)
+    except Exception as e:
+        print("fix: the function raised an error for " + str(n) + " of " + str(total) + ": " + str(e))
+        continue
+    if got == expected:
+        print("ok: " + str(n) + " of " + str(total) + " gives " + repr(got) + ".")
+    else:
+        print("fix: " + str(n) + " of " + str(total) + " should give " + repr(expected) + " but gave " + repr(got) + ".")
+</script>
+
+<h2><span>8. Documenting your use of an AI tool</span></h2>
+<p>Your syllabus decides which uses of AI tools are allowed on graded work. This section is about the other half: saying what you did. A good statement is one line and answers three questions. Which tool? What did you ask it to do? What did you do to check or change what it gave you?</p>
+<table>
+  <thead><tr><th>Weak</th><th>Stronger</th></tr></thead>
+  <tbody>
+    <tr><td>I used AI for help.</td><td>AI use: I used Claude to explain an error message in my buffer step. I reran the corrected cell and compared its output with my earlier result.</td></tr>
+  </tbody>
+</table>
+<p>If you did not use an AI tool, say that: <em>AI use: none.</em></p>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Fill in the three variables for a real or realistic case from your own work. The cell assembles them into one line.</p>
+  <div class="cell" data-id="c8" data-check="chk-c8">
+    <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="8" aria-label="Python code, AI statement">
+tool = ""       # the name of the tool
+task = ""       # what you asked it to do
+checked = ""    # what you did to check or change its output
+
+statement = f"AI use: I used {tool} to {task}. I {checked}."
+print(statement)
+</textarea></div>
+    <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+    <pre class="out empty" aria-live="polite">Output appears here.</pre>
+    <div class="checkout" aria-live="polite"></div>
+  </div>
+  <details><summary>Hint</summary><p>Write the three pieces so the sentence reads naturally. For example, <code>task</code> could start with a verb such as <code>explain</code> or <code>suggest</code>, and <code>checked</code> could start with <code>reran</code> or <code>compared</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c8">tool = "Claude"
+task = "explain an error message in my buffer step"
+checked = "reran the corrected cell and compared its output with my earlier result"
+
+statement = f"AI use: I used {tool} to {task}. I {checked}."
+print(statement)</pre></details>
+</div>
+<script type="text/x-python" id="chk-c8">
+problems = []
+generic = {"ai", "an ai", "a.i.", "chatbot", "a chatbot", "an ai tool", "ai tool", "a tool", "the internet"}
+if tool.strip().lower() in generic or not tool.strip():
+    problems.append("name the specific tool, not just 'AI'")
+if len(task.split()) < 3:
+    problems.append("say what you asked it to do in at least a few words")
+if len(checked.split()) < 3:
+    problems.append("say what you did to check or change its output")
+if "\n" in statement:
+    problems.append("keep the statement to one line")
+if problems:
+    for p in problems:
+        print("fix: " + p + ".")
+else:
+    print("ok: tool, task, and check are all present, in " + str(len(statement)) + " characters.")
+</script>
+
+<h2><span>9. Restart and run all</span></h2>
+<p>The real test of a notebook is the one a stranger will give it: restart the kernel, then run every cell from the top. The four cells below make up a small notebook that fails that test in two ways. Press <strong>Restart and run all, twice</strong> to see what a fresh reader would see. The button restarts the kernel, runs the cells in page order, then does it all again and compares the two outputs. It also clears variables from earlier sections.</p>
+
+<div class="cell" data-id="f1" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="5" aria-label="Notebook cell 1, imports">
+import random
+import statistics
+
+# TODO: add a seed here so every run draws the same readings
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="cell" data-id="f2" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="4" aria-label="Notebook cell 2, data">
+# Twelve invented gauge readings in meters
+readings_m = [round(random.gauss(2.5, 0.6), 2) for _ in range(12)]
+print("Readings:", readings_m)
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="cell" data-id="f3" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="5" aria-label="Notebook cell 3, analysis">
+above = [r for r in readings_m if r > flood_stage_m]
+print("Readings above flood stage:", len(above), "of", len(readings_m))
+print("Mean reading:", round(statistics.mean(readings_m), 2), "m")
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="cell" data-id="f4" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="3" aria-label="Notebook cell 4, settings">
+flood_stage_m = 3.0   # meters; an invented threshold for this exercise
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="buttons" style="margin-left:0">
+  <button type="button" class="run" id="btn-final">Restart and run all, twice</button>
+  <button type="button" class="reset" id="btn-final-reset">Reset all four cells</button>
+</div>
+<div class="checkout" id="final-result" style="margin-left:0" aria-live="polite"></div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <ol>
+    <li>Press the button and read the first error. Which cell stopped the run, and why?</li>
+    <li>Repair the notebook so that two fresh runs print identical output. You may edit any cell. Move the setting to where a reader would expect to find it, and add the seed.</li>
+    <li>Add one comment or docstring that a new reader would thank you for.</li>
+  </ol>
+  <details><summary>Hint</summary><p>Cell 3 uses <code>flood_stage_m</code> before cell 4 creates it. Cell 2 draws random numbers before any seed is set. A kernel that never restarted would hide both problems.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="final">Cell 1:
+import random
+import statistics
+
+random.seed(403)
+flood_stage_m = 3.0   # meters; an invented threshold for this exercise
+
+Cell 4: delete it, or keep only a comment saying the setting moved to cell 1.</pre></details>
+</div>
+
+<h2><span>Reflection prompts for your written overview</span></h2>
+<p>Your lab submission is a short written overview with a reflection on your practice and learning. These prompts may help you start.</p>
+<ul>
+  <li>Which step in this lab would most likely have broken on a different computer, and what did you change to prevent it?</li>
+  <li>Which missing detail in Section 7 would you most want from the authors, and why does it matter for a spatial analysis in particular?</li>
+  <li>Paste your one-line AI statement from Section 8, and say whether writing it changed how you worked.</li>
+</ul>
+
+<h2><span>If something goes wrong</span></h2>
+<ul>
+  <li><strong>NameError after a restart.</strong> The kernel forgot your variables. Run the cells that create them, in order, or use Restart and run all in Section 9.</li>
+  <li><strong>Python will not load.</strong> The page downloads Python from a public network the first time. Check your connection and try the first cell again. Some campus or home networks block the download.</li>
+  <li><strong>A cell runs for a long time.</strong> After fifteen seconds the kernel restarts. Look for a loop that never ends, then run your earlier cells again.</li>
+  <li><strong>Your edits vanished.</strong> They are not saved. Copy any code you want to keep into your own notebook before you leave the page.</li>
+</ul>
+
+<footer>
+  <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. Next week: Spatial Data and Where It Comes From.</p>
+</footer>
+</main>
+
+<script type="text/js-worker" id="worker-src">
+var py = null, ns = null, buf = '';
+function append(line) { buf += line + '\n'; }
+function newNamespace() {
+  if (ns) { try { ns.destroy(); } catch (e) {} }
+  ns = py.runPython('dict()');
+  ns.set('__name__', '__main__');
+}
+function tidy(err) {
+  var msg = String(err);
+  var i = msg.indexOf('File "<exec>"');
+  if (i > 0) { msg = 'Traceback (most recent call last):\n  ' + msg.slice(i); }
+  return msg.trim();
+}
+async function execute(code) {
+  var result;
+  try {
+    await py.loadPackagesFromImports(code);
+    result = await py.runPythonAsync(code, { globals: ns });
+    if (result !== undefined && result !== null) {
+      if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
+      else { append(String(result)); }
+    }
+    return '';
+  } catch (err) {
+    return tidy(err);
+  } finally {
+    if (result && typeof result.destroy === 'function') { result.destroy(); }
+  }
+}
+onmessage = async function (e) {
+  var d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts(d.base + 'pyodide.js');
+      py = await loadPyodide({ indexURL: d.base });
+      py.setStdout({ batched: append });
+      py.setStderr({ batched: append });
+      newNamespace();
+      postMessage({ type: 'ready' });
+    } catch (err) { postMessage({ type: 'initError', error: String(err) }); }
+    return;
+  }
+  buf = '';
+  if (d.type === 'reset') {
+    newNamespace();
+    postMessage({ id: d.id, output: '', error: '' });
+  } else if (d.type === 'run') {
+    var e1 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e1 });
+  } else if (d.type === 'check') {
+    ns.set('_student_code', d.student);
+    var e2 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e2 });
+  } else if (d.type === 'vars') {
+    var listing = '';
+    try {
+      listing = py.runPython(
+        "import types\n" +
+        "'\\n'.join(k + '  (' + type(v).__name__ + ')  ' + repr(v)[:60] for k, v in sorted(globals().items()) if not k.startswith('_') and not isinstance(v, types.ModuleType))",
+        { globals: ns });
+    } catch (err) { listing = tidy(err); }
+    postMessage({ id: d.id, output: listing, error: '' });
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var worker = null, ready = false, starting = null, busy = false;
+  var msgId = 0, handlers = {}, execCount = 0;
+  var stateEl = document.getElementById('kernel-state');
+  var countEl = document.getElementById('run-count');
+
+  function setState(text, cls) { stateEl.textContent = text; stateEl.className = 'state ' + (cls || ''); }
+  function setBusy(on) {
+    busy = on;
+    var all = document.querySelectorAll('button.run, button.checkbtn, #btn-restart, #btn-vars');
+    for (var i = 0; i < all.length; i++) { all[i].disabled = on; }
+  }
+  function killWorker() {
+    if (worker) { worker.terminate(); }
+    worker = null; ready = false; starting = null;
+  }
+
+  function ensureKernel() {
+    if (ready) { return Promise.resolve(true); }
+    if (starting) { return starting; }
+    setState('starting Python (first run only)', 'busy');
+    starting = new Promise(function (resolve) {
+      var src = document.getElementById('worker-src').textContent;
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      var w;
+      try { w = new Worker(url); } catch (err) {
+        setState('could not start', 'err'); starting = null; resolve(false); return;
+      }
+      worker = w;
+      URL.revokeObjectURL(url);
+      var timer = setTimeout(function () {
+        killWorker(); setState('Python did not load', 'err'); resolve(false);
+      }, 120000);
+      w.onmessage = function (e) {
+        var d = e.data;
+        if (d.type === 'ready') { clearTimeout(timer); ready = true; starting = null; setState('idle'); resolve(true); }
+        else if (d.type === 'initError') { clearTimeout(timer); killWorker(); setState('Python could not load', 'err'); resolve(false); }
+        else if (d.id && handlers[d.id]) { handlers[d.id](d); }
+      };
+      w.onerror = function () { clearTimeout(timer); killWorker(); setState('could not start', 'err'); resolve(false); };
+      w.postMessage({ type: 'init', base: BASE });
+    });
+    return starting;
+  }
+
+  function send(msg, limitMs) {
+    return new Promise(function (resolve) {
+      var id = ++msgId;
+      msg.id = id;
+      var t = setTimeout(function () {
+        delete handlers[id];
+        killWorker();
+        setState('restarted after a timeout', 'err');
+        resetLabels();
+        resolve({ output: '', error: 'This cell ran for more than ' + (limitMs / 1000) + ' seconds, so the kernel was restarted. Look for a loop that never ends. Variables from earlier cells are gone.', killed: true });
+      }, limitMs);
+      handlers[id] = function (d) { clearTimeout(t); delete handlers[id]; resolve(d); };
+      worker.postMessage(msg);
+    });
+  }
+
+  var NOLOAD = 'Python could not load. Check your internet connection, then run the cell again.';
+
+  function runCode(code) {
+    return ensureKernel().then(function (ok) {
+      if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
+      setState('running', 'busy');
+      return send({ type: 'run', code: code }, 15000).then(function (res) {
+        if (ready) { setState('idle'); }
+        return res;
+      });
+    });
+  }
+
+  function resetLabels() {
+    execCount = 0; countEl.textContent = '0';
+    var labels = document.querySelectorAll('.in-label');
+    for (var i = 0; i < labels.length; i++) { labels[i].textContent = 'In [ ]:'; }
+  }
+
+  function showOutput(cell, res) {
+    var out = cell.querySelector('.out');
+    var text = res.output || '';
+    if (res.error) { text += (text ? '\n' : '') + res.error; }
+    if (!text) { text = '(No output. Use print() to display a value.)'; }
+    out.textContent = text;
+    out.className = 'out' + (res.error ? ' err' : '');
+  }
+
+  function numberCell(cell) {
+    execCount++;
+    countEl.textContent = String(execCount);
+    cell.querySelector('.in-label').textContent = 'In [' + execCount + ']:';
+  }
+
+  function runCell(cell, withCheck) {
+    if (busy) { return; }
+    setBusy(true);
+    var ta = cell.querySelector('textarea');
+    var out = cell.querySelector('.out');
+    var chk = cell.querySelector('.checkout');
+    out.textContent = 'Running...'; out.className = 'out empty';
+    if (chk) { chk.textContent = ''; }
+    var code = ta.value;
+    runCode(code).then(function (res) {
+      if (!res.killed || res.output) { numberCell(cell); }
+      showOutput(cell, res);
+      if (withCheck && !res.error && chk) {
+        var src = document.getElementById(cell.getAttribute('data-check')).textContent;
+        return send({ type: 'check', code: src, student: code }, 15000).then(function (cr) {
+          chk.textContent = 'Check\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+        });
+      } else if (withCheck && res.error && chk) {
+        chk.textContent = 'Check\nRun your code without errors first, then check it again.';
+      }
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  /* wire up cells */
+  var cells = document.querySelectorAll('.cell');
+  Array.prototype.forEach.call(cells, function (cell) {
+    var ta = cell.querySelector('textarea');
+    ta.setAttribute('spellcheck', 'false');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.dataset.start = ta.value;
+    var lines = ta.value.split('\n').length;
+    ta.rows = Math.max(2, Math.min(24, lines));
+    var releaseTab = false;
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { releaseTab = true; return; }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        if (releaseTab) { releaseTab = false; return; }
+        e.preventDefault();
+        ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
+        return;
+      }
+      releaseTab = false;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!cell.getAttribute('data-group')) { runCell(cell, false); }
+      }
+    });
+    var run = cell.querySelector('button.run');
+    if (run) { run.addEventListener('click', function () { runCell(cell, false); }); }
+    var chk = cell.querySelector('button.checkbtn');
+    if (chk) { chk.addEventListener('click', function () { runCell(cell, true); }); }
+    var reset = cell.querySelector('button.reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out');
+        out.textContent = 'Output appears here.'; out.className = 'out empty';
+        var c = cell.querySelector('.checkout'); if (c) { c.textContent = ''; }
+      });
+    }
+  });
+
+  /* kernel bar */
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    var done = function () { resetLabels(); setState(ready ? 'restarted, idle' : 'not started'); setBusy(false); };
+    if (!ready) { done(); return; }
+    send({ type: 'reset' }, 15000).then(done, done);
+  });
+  document.getElementById('btn-vars').addEventListener('click', function () {
+    var box = document.getElementById('vars-out');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!ready) { box.textContent = 'The kernel has not started yet. Run a cell first.'; box.hidden = false; return; }
+    if (busy) { return; }
+    setBusy(true);
+    send({ type: 'vars' }, 15000).then(function (d) {
+      box.textContent = d.output ? d.output : '(The kernel holds no variables.)';
+      box.hidden = false; setBusy(false);
+    });
+  });
+
+  /* Section 9: restart and run all, twice */
+  var finalCells = Array.prototype.slice.call(document.querySelectorAll('.cell[data-group="final"]'));
+  var finalOut = document.getElementById('final-result');
+  function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
+  function onePass() {
+    var outputs = [];
+    return send({ type: 'reset' }, 15000).then(function () {
+      var chain = Promise.resolve({ stopped: false });
+      finalCells.forEach(function (cell, idx) {
+        chain = chain.then(function (state) {
+          if (state.stopped) { return state; }
+          return runCode(cell.querySelector('textarea').value).then(function (res) {
+            numberCell(cell); showOutput(cell, res);
+            outputs.push(res.output || '');
+            if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+            return state;
+          });
+        });
+      });
+      return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
+    });
+  }
+  document.getElementById('btn-final').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    finalOut.textContent = 'Running...';
+    ensureKernel().then(function (ok) {
+      if (!ok) { finalOut.textContent = NOLOAD; return; }
+      resetLabels();
+      return onePass().then(function (first) {
+        if (first.stopped) {
+          finalOut.textContent = 'The run stopped at cell ' + first.at + ' of ' + finalCells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+          return;
+        }
+        return onePass().then(function (second) {
+          if (second.stopped) { finalOut.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+          if (first.text === second.text) {
+            finalOut.textContent = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+          } else {
+            finalOut.textContent = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+          }
+        });
+      });
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  });
+  document.getElementById('btn-final-reset').addEventListener('click', function () {
+    finalCells.forEach(function (cell) {
+      var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+      var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+    });
+    finalOut.textContent = '';
+  });
+
+  /* Section 1 and 7: selection checkers */
+  function checkSelects(rootId, summaryId, label) {
+    var rows = document.querySelectorAll('#' + rootId + ' tbody tr');
+    var right = 0, answered = 0;
+    Array.prototype.forEach.call(rows, function (row) {
+      var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+      if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+      answered++;
+      var good = sel.value === row.getAttribute('data-answer');
+      if (good) { right++; }
+      fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+      fb.className = 'fb ' + (good ? 'good' : 'bad');
+    });
+    var sum = document.getElementById(summaryId);
+    if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + label + ' first. You have answered ' + answered + '.'; sum.className = 'fb summary-line'; }
+    else { sum.textContent = right + ' of ' + rows.length + ' match.'; sum.className = 'fb summary-line'; }
+  }
+  document.getElementById('check-scenarios').addEventListener('click', function () { checkSelects('scenarios', 'scenario-summary', 'situations'); });
+  document.getElementById('check-methods').addEventListener('click', function () { checkSelects('methods', 'methods-summary', 'details'); });
+
+  /* Section 6: audit */
+  document.getElementById('check-audit').addEventListener('click', function () {
+    var rows = document.querySelectorAll('#audit tbody tr');
+    var caught = 0, missed = 0, extra = 0, failTotal = 0;
+    Array.prototype.forEach.call(rows, function (row) {
+      var box = row.querySelector('input'), fb = row.querySelector('.fb');
+      var fails = row.getAttribute('data-fail') === '1';
+      if (fails) { failTotal++; }
+      var why = row.getAttribute('data-why');
+      if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+      else if (fails && !box.checked) { missed++; fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+      else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+      else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+    });
+    var sum = document.getElementById('audit-summary');
+    sum.textContent = 'You caught ' + caught + ' of ' + failTotal + ' failing lines and flagged ' + extra + ' line(s) that would run the same way.';
+  });
+})();
+</script>
+</body>
+</html>

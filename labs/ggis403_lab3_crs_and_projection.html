@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GGIS 403 Lab 3. Data Preparation: Coordinate Systems and Projection</title>
+<style>
+:root {
+  --blue: #13294b;
+  --orange: #ff5f05;
+  --hilite: #ffe1cf;
+  --text: #222;
+  --muted: #555;
+  --rule: #c9c9c9;
+  --code-bg: #f6f6f3;
+  --ok: #1e6b35;
+  --bad: #9c2a14;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 4.5rem; }
+body {
+  margin: 0;
+  color: var(--text);
+  background: #fff;
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible,
+input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.kernelbar {
+  position: sticky; top: 0; z-index: 10;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.kernelbar .inner {
+  max-width: 52rem; margin: 0 auto; padding: .45rem 1rem;
+  display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center;
+}
+.kernelbar .spacer { flex: 1; }
+.kernelbar .state { font-family: Consolas, Menlo, monospace; font-size: .85rem; }
+#kernel-state.busy { color: #8a4b00; }
+#kernel-state.err { color: var(--bad); }
+#vars-out {
+  max-width: 52rem; margin: 0 auto; padding: 0 1rem .5rem;
+  font-family: Consolas, Menlo, monospace; font-size: .85rem; white-space: pre-wrap;
+  max-height: 9rem; overflow: auto;
+}
+
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--blue); line-height: 1.25; }
+h1 { font-size: 1.9rem; margin: .2rem 0 .6rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; }
+h2 span { background: var(--hilite); padding: .1rem .45rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.course { margin: 0; color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; }
+.head-rule { border: 0; border-top: 3px solid var(--orange); width: 5rem; margin: 1rem 0 1.2rem; }
+
+p { margin: .7rem 0; }
+ul, ol { margin: .6rem 0; padding-left: 1.5rem; }
+li { margin: .25rem 0; }
+code, .mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .92em; }
+p code, li code, td code { background: #eeeeea; padding: 0 .25rem; }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0 0; }
+
+table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .97rem; }
+th, td { border: 1px solid var(--rule); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+th { background: #efefef; font-weight: 600; }
+
+dl.vocab { margin: .6rem 0; }
+dl.vocab dt { font-weight: 700; margin-top: .55rem; }
+dl.vocab dd { margin: 0 0 0 1.2rem; }
+
+.note { color: var(--muted); font-size: .95rem; border-left: 2px solid var(--rule); padding-left: .8rem; }
+
+/* notebook-style cells */
+.cell { margin: 1.2rem 0; }
+.cell .row { display: grid; grid-template-columns: 4.6rem 1fr; gap: .5rem; }
+.gutter { font-family: Consolas, Menlo, monospace; font-size: .8rem; color: var(--muted); padding-top: .55rem; text-align: right; }
+.cell textarea {
+  display: block; width: 100%;
+  font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: .9rem; line-height: 1.5;
+  color: #1b1b1b; background: var(--code-bg);
+  border: 1px solid #bdbdb6; border-left: 4px solid var(--blue);
+  padding: .55rem .7rem; resize: vertical; white-space: pre; overflow: auto; tab-size: 4;
+}
+.cell .buttons { margin: .35rem 0 0 5.1rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+button {
+  font: inherit; font-size: .88rem; cursor: pointer;
+  border: 1px solid var(--blue); background: #fff; color: var(--blue);
+  padding: .2rem .7rem; border-radius: 2px;
+}
+button.run { background: var(--blue); color: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.out {
+  margin: .35rem 0 0; padding: .4rem .7rem; min-height: 1.9rem;
+  font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  border-left: 4px solid transparent; background: #fff;
+}
+.out.empty { color: var(--muted); font-family: inherit; font-style: italic; }
+.out.err { color: var(--bad); border-left-color: var(--bad); }
+.checkout {
+  margin: .4rem 0 0 5.1rem; padding: .4rem .7rem; font-size: .93rem;
+  border-left: 4px solid var(--orange); background: #fff8f3; white-space: pre-wrap;
+}
+.checkout:empty { display: none; }
+
+.own { margin: 1.8rem 0; padding-left: 1rem; border-left: 4px solid var(--orange); }
+.own > h3 { margin-top: 0; font-size: .9rem; text-transform: uppercase; letter-spacing: .07em; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+pre.answer { background: var(--code-bg); border: 1px solid #bdbdb6; padding: .6rem .8rem; overflow: auto; font-size: .88rem; }
+
+.widget { margin: 1rem 0; }
+.widget select { font: inherit; padding: .15rem .3rem; }
+.fb { font-size: .93rem; margin-top: .25rem; }
+.fb.good { color: var(--ok); }
+.fb.bad { color: var(--bad); }
+td.codeline { font-family: Consolas, Menlo, monospace; font-size: .88rem; white-space: pre; background: var(--code-bg); }
+td.num { color: var(--muted); font-family: Consolas, Menlo, monospace; width: 2.5rem; text-align: right; }
+.widget[data-kind="audit"] td:last-child { width: 50%; }
+.widget[data-kind="audit"] td.codeline { font-size: .82rem; }
+.summary-line { margin-top: .6rem; font-weight: 600; }
+blockquote.invented { margin: 1rem 0; padding: .6rem 1rem; background: #f4f4f4; border-left: 4px solid #999; }
+
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 600px) {
+  .cell .row { grid-template-columns: 1fr; }
+  .gutter { text-align: left; padding-top: 0; }
+  .cell .buttons, .checkout { margin-left: 0; }
+}
+@media print {
+  .kernelbar, .cell .buttons { display: none; }
+  details { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="kernelbar" role="region" aria-label="Kernel controls">
+  <div class="inner">
+    <span>Kernel: <span class="state" id="kernel-state">not started</span></span>
+    <span>Cells run: <span class="state" id="run-count">0</span></span>
+    <span class="spacer"></span>
+    <button type="button" id="btn-vars">Show variables</button>
+    <button type="button" id="btn-restart">Restart kernel</button>
+  </div>
+  <pre id="vars-out" hidden></pre>
+</div>
+
+<main>
+<p class="course">GGIS 403 &middot; Module 3</p>
+<h1>Lab 3. Data Preparation: Coordinate Systems and Projection</h1>
+<hr class="head-rule">
+<p>Layers that look correct on their own can fail to line up once they are combined. This lab is the interactive companion to your written overview. You will read a coordinate reference system, measure what a projection distorts, diagnose a mismatch between layers, and write down the cleaning and joining steps that prepare a table for analysis. Plan for two to three hours.</p>
+<p>Everything here uses plain Python and invented values, so you can see the mechanics before a library hides them. In Assignment 3 you will do the same work with GeoPandas. The cells share one kernel, as in the earlier labs, so run them in order. Some later cells reuse functions from earlier ones. If you restart the kernel, run those earlier cells again.</p>
+<p class="note">Your edits are not saved. If you reload the page, every cell returns to its starting code. Nothing you type leaves your browser. The first run downloads Python and needs an internet connection. To move out of a code box with the keyboard, press Esc and then Tab.</p>
+<p>Last week you judged whether a dataset suits a question. A dataset can pass that test and still be unusable in your analysis if its coordinates are not in the system you expect, or if its table cannot be joined to another one. This week fixes those two problems.</p>
+
+<h2><span>Learning Objectives</span></h2>
+<p>By the end of this week you will be able to:</p>
+<ol>
+  <li>Identify the coordinate reference system of a dataset and state whether it is geographic or projected. <em>(CLO 2)</em></li>
+  <li>Choose a projection for a stated analysis and justify the choice by the property it preserves. <em>(CLO 2)</em></li>
+  <li>Diagnose why two layers fail to align and describe the fix. <em>(CLO 2)</em></li>
+  <li>Describe the cleaning and joining steps that prepare a table for analysis so another person can repeat them. <em>(CLO 2, CLO 7)</em></li>
+</ol>
+
+<table>
+  <thead><tr><th>Objective</th><th>Where you will practice it</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Section 1</td></tr>
+    <tr><td>2</td><td>Sections 2 and 3</td></tr>
+    <tr><td>3</td><td>Section 4</td></tr>
+    <tr><td>4</td><td>Sections 5, 6 and 7</td></tr>
+  </tbody>
+</table>
+
+<h2><span>New Vocabulary</span></h2>
+<dl class="vocab">
+  <dt>coordinate reference system (CRS)</dt><dd>a definition of how coordinates relate to locations on the Earth</dd>
+  <dt>geographic coordinate system</dt><dd>a CRS that uses latitude and longitude on a model of the Earth</dd>
+  <dt>projected coordinate system</dt><dd>a CRS that places locations on a flat plane using linear units such as meters</dd>
+  <dt>datum</dt><dd>the reference model of the Earth's shape from which coordinates are measured</dd>
+  <dt>map projection</dt><dd>a mathematical method for transferring the curved Earth to a flat surface</dd>
+  <dt>EPSG code</dt><dd>a numeric identifier for a registered CRS</dd>
+  <dt>distortion</dt><dd>the change in area, shape, distance, or direction that every projection introduces</dd>
+  <dt>reprojection</dt><dd>transforming a dataset from one CRS to another</dd>
+  <dt>join key</dt><dd>a column whose shared values link rows in two tables</dd>
+  <dt>null value</dt><dd>an entry that records no data and should be handled deliberately</dd>
+</dl>
+
+<h2><span>1. A pair of numbers is not yet a location</span></h2>
+<p>The numbers <code>-88.2272, 40.1020</code> mean one thing in degrees and nothing useful in meters. A <strong>coordinate reference system (CRS)</strong> says what the numbers measure and where they start. It rests on a <strong>datum</strong>, the model of the Earth's shape the coordinates are measured from. A <strong>geographic coordinate system</strong> reports latitude and longitude in degrees. A <strong>projected coordinate system</strong> adds a <strong>map projection</strong> and reports positions on a flat plane in linear units such as meters or feet. An <strong>EPSG code</strong> is a short registered number that names a CRS, so people can say which one they mean.</p>
+<div class="cell" data-id="c1">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="12" aria-label="Python code, cell c1">
+crs_table = {
+    "EPSG:4326":  {"name": "WGS 84",                 "kind": "geographic", "units": "degree"},
+    "EPSG:4269":  {"name": "NAD83",                  "kind": "geographic", "units": "degree"},
+    "EPSG:3857":  {"name": "Web Mercator",           "kind": "projected",  "units": "meter"},
+    "EPSG:32616": {"name": "WGS 84 / UTM zone 16N",  "kind": "projected",  "units": "meter"},
+    "EPSG:5070":  {"name": "NAD83 / Conus Albers",   "kind": "projected",  "units": "meter"},
+    "EPSG:3435":  {"name": "NAD83 / Illinois East",  "kind": "projected",  "units": "US foot"},
+}
+
+for code, info in crs_table.items():
+    print(code, "|", info["name"], "|", info["kind"], "|", info["units"])
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>Order is a second trap. Many web pages print latitude first, but most GIS software expects longitude first. The cell below reads one point both ways.</p>
+<div class="cell" data-id="c1b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="6" aria-label="Python code, cell c1b">
+point = (40.1020, -88.2272)   # written latitude first, as many web pages print it
+
+lon, lat = point              # but a program that expects longitude first reads it like this
+print("Read as longitude, latitude:", lon, lat)
+print("Latitude", lat, "is near the South Pole." if lat &lt; -80 else "is fine.")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Decide whether each is geographic or projected.</p>
+<div class="widget" data-kind="selects" data-label="items">
+  <table>
+    <thead><tr><th>Code or layer</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr data-answer="geographic" data-why="WGS 84 reports latitude and longitude in degrees."><td>EPSG:4326</td><td><select aria-label="items 1"><option value="">Choose</option><option value="geographic">Geographic</option><option value="projected">Projected</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="projected" data-why="Web Mercator places positions on a flat plane in meters."><td>EPSG:3857</td><td><select aria-label="items 2"><option value="">Choose</option><option value="geographic">Geographic</option><option value="projected">Projected</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="projected" data-why="A UTM zone is a projected system, in meters."><td>EPSG:32616</td><td><select aria-label="items 3"><option value="">Choose</option><option value="geographic">Geographic</option><option value="projected">Projected</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="geographic" data-why="NAD83 is a datum with latitude and longitude in degrees, like WGS 84 but built on a different datum."><td>EPSG:4269</td><td><select aria-label="items 4"><option value="">Choose</option><option value="geographic">Geographic</option><option value="projected">Projected</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="projected" data-why="Values that large cannot be degrees. They are meters on a flat plane."><td>A layer whose x values run from 395,000 to 420,000</td><td><select aria-label="items 5"><option value="">Choose</option><option value="geographic">Geographic</option><option value="projected">Projected</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="geographic" data-why="Values within -180 to 180 and -90 to 90 are degrees of longitude and latitude."><td>A layer whose x values run from -88.3 to -88.1 and y values from 40.0 to 40.2</td><td><select aria-label="items 6"><option value="">Choose</option><option value="geographic">Geographic</option><option value="projected">Projected</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>A program can make the same guess from the numbers alone. Finish <code>guess_kind</code> so it returns <code>"geographic"</code> when every x is between -180 and 180 and every y is between -90 and 90, and <code>"projected"</code> otherwise. This is a guess, not a proof. A projected layer whose coordinates happen to be small would fool it, so the recorded CRS always outranks it.</p>
+<div class="cell" data-id="c1c" data-check="chk-c1c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="11" aria-label="Python code, cell c1c">
+def guess_kind(xs, ys):
+    """Guess whether coordinates are geographic or projected from their ranges."""
+    if not xs or not ys:
+        return "unknown"
+    # TODO: if every x is between -180 and 180 and every y is between -90 and 90,
+    # return "geographic"; otherwise return "projected"
+    return "unknown"
+
+print(guess_kind([-88.23, -88.20], [40.10, 40.12]))
+print(guess_kind([396000, 398500], [4440000, 4442000]))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Use <code>min</code> and <code>max</code>: <code>if min(xs) &gt;= -180 and max(xs) &lt;= 180 and min(ys) &gt;= -90 and max(ys) &lt;= 90:</code>, then return <code>"geographic"</code>. Put <code>return "projected"</code> after it.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c1c">def guess_kind(xs, ys):
+    """Guess whether coordinates are geographic or projected from their ranges."""
+    if not xs or not ys:
+        return "unknown"
+    if min(xs) &gt;= -180 and max(xs) &lt;= 180 and min(ys) &gt;= -90 and max(ys) &lt;= 90:
+        return "geographic"
+    return "projected"
+
+print(guess_kind([-88.23, -88.20], [40.10, 40.12]))
+print(guess_kind([396000, 398500], [4440000, 4442000]))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c1c">
+tests = [
+    (([-88.23, -88.20], [40.10, 40.12]), "geographic"),
+    (([396000, 398500], [4440000, 4442000]), "projected"),
+    (([], []), "unknown"),
+    (([-88.2, 200.0], [40.0, 41.0]), "projected"),
+    (([10.0, 20.0], [95.0, 96.0]), "projected"),
+]
+for args, expected in tests:
+    try:
+        got = guess_kind(*args)
+    except Exception as e:
+        print("fix: the function raised an error: " + str(e))
+        continue
+    if got == expected:
+        print("ok: " + repr(expected) + " returned as expected.")
+    else:
+        print("fix: " + repr(args) + " should give " + repr(expected) + " but gave " + repr(got) + ".")
+</script>
+
+<p>For your written overview, state the CRS of a dataset you have used, whether it is geographic or projected, and how you found out.</p>
+
+<h2><span>2. Every projection distorts something</span></h2>
+<p>A sphere cannot be flattened without stretching or tearing it. A <strong>map projection</strong> is a rule for doing it, and each rule keeps some properties and gives up others. The <strong>distortion</strong> a projection introduces shows up in area, shape, distance, or direction. No projection keeps all four.</p>
+<p>Web Mercator, the system behind most web basemaps, keeps local shapes and angles correct. The price is area. The cells below measure a one-degree by one-degree block of the Earth two ways: its true area on a sphere, and its area after Web Mercator. Read how the second number grows away from the equator.</p>
+<div class="cell" data-id="c2a">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="22" aria-label="Python code, cell c2a">
+import math
+
+R = 6371.0   # mean Earth radius in km; a sphere is close enough for this comparison
+
+def true_area_km2(lat, dlon=1.0, dlat=1.0):
+    """True area of a latitude-longitude cell on a sphere, in square kilometers."""
+    phi1 = math.radians(lat)
+    phi2 = math.radians(lat + dlat)
+    return R ** 2 * math.radians(dlon) * (math.sin(phi2) - math.sin(phi1))
+
+def mercator_area_km2(lat, dlon=1.0, dlat=1.0):
+    """Area of the same cell after Web Mercator projection, in square kilometers."""
+    def y(phi):
+        return R * math.log(math.tan(math.pi / 4 + phi / 2))
+    width = R * math.radians(dlon)
+    height = y(math.radians(lat + dlat)) - y(math.radians(lat))
+    return width * height
+
+print("latitude   true km2   Web Mercator km2")
+for lat in [0, 40, 60]:
+    print(f"{lat:&gt;8} {true_area_km2(lat):&gt;10.0f} {mercator_area_km2(lat):&gt;18.0f}")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>inflation</code> so it returns how many times larger the cell looks in Web Mercator than it truly is. Use the two functions above, so run that cell first.</p>
+<div class="cell" data-id="c2b" data-check="chk-c2b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="9" aria-label="Python code, cell c2b">
+def inflation(lat):
+    """How many times larger the cell looks in Web Mercator than it truly is."""
+    # TODO: return the Mercator area divided by the true area for the cell starting at lat
+    return 1.0
+
+places = [("Quito", 0.0), ("Champaign", 40.1), ("Anchorage", 61.2), ("Longyearbyen", 78.2)]
+for place, lat in places:
+    print(f"{place:&lt;13} looks {inflation(lat):.2f} times too large")
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Call both functions with the same latitude: <code>mercator_area_km2(lat) / true_area_km2(lat)</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c2b">def inflation(lat):
+    """How many times larger the cell looks in Web Mercator than it truly is."""
+    return mercator_area_km2(lat) / true_area_km2(lat)
+
+places = [("Quito", 0.0), ("Champaign", 40.1), ("Anchorage", 61.2), ("Longyearbyen", 78.2)]
+for place, lat in places:
+    print(f"{place:&lt;13} looks {inflation(lat):.2f} times too large")</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c2b">
+want = {0.0: (0.999, 1.003), 40.1: (1.72, 1.75), 61.2: (4.40, 4.50), 78.2: (25.8, 26.3)}
+for lat, (lo, hi) in want.items():
+    try:
+        got = inflation(lat)
+    except Exception as e:
+        print("fix: the function raised an error: " + str(e))
+        continue
+    if got is not None and lo <= got <= hi:
+        print("ok: inflation(" + str(lat) + ") = " + format(got, ".2f") + ".")
+    else:
+        print("fix: inflation(" + str(lat) + ") should fall between " + str(lo) + " and " + str(hi) + " but gave " + repr(got) + ".")
+</script>
+
+<p>For your written overview, explain in two sentences why a Web Mercator map makes places at high latitudes look larger than they are, and why that makes it a poor choice for comparing areas.</p>
+
+<h2><span>3. Choosing a projection</span></h2>
+<p>Choose a projection by the property your analysis depends on. An <strong>equal-area</strong> projection keeps areas true, so it suits counting, density, and area totals. A <strong>conformal</strong> projection keeps local shapes and angles, so it suits navigation and display. An <strong>equidistant</strong> projection keeps distances true from one point or along certain lines. Some projections keep directions from a center point.</p>
+<p>Real CRSs are packages of these choices. Conus Albers (EPSG:5070) is equal-area and covers the contiguous United States. A UTM zone is conformal with small distortion inside its six-degree band. A state plane zone keeps distortion small within one state or part of one. Web Mercator is for display and is not a safe base for measuring.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Choose the property that matters most for each analysis.</p>
+<div class="widget" data-kind="selects" data-label="analyses">
+  <table>
+    <thead><tr><th>Analysis</th><th>Property that matters most</th></tr></thead>
+    <tbody>
+      <tr data-answer="area" data-why="Density is a count divided by an area, so area must be true. An equal-area projection protects it."><td>Compare the population density of every county in the contiguous United States</td><td><select aria-label="analyses 1"><option value="">Choose</option><option value="area">Area</option><option value="shape">Shape</option><option value="distance">Distance</option><option value="direction">Direction</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="shape" data-why="Web basemaps use Web Mercator, which keeps local shape and angle. Your layers need that same system to line up."><td>Draw street layers over a web basemap</td><td><select aria-label="analyses 2"><option value="">Choose</option><option value="area">Area</option><option value="shape">Shape</option><option value="distance">Distance</option><option value="direction">Direction</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="distance" data-why="Distance from one place is the property that matters. In a small area, a local projected CRS such as UTM keeps distance errors small."><td>Find every school within 5 km of one hospital</td><td><select aria-label="analyses 3"><option value="">Choose</option><option value="area">Area</option><option value="shape">Shape</option><option value="distance">Distance</option><option value="direction">Direction</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="area" data-why="A total area needs area kept true, so an equal-area or state-level CRS fits."><td>Total the area of cropland in one state</td><td><select aria-label="analyses 4"><option value="">Choose</option><option value="area">Area</option><option value="shape">Shape</option><option value="distance">Distance</option><option value="direction">Direction</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="direction" data-why="Bearing is a direction, so you need a projection that keeps direction correct for the case at hand."><td>Calculate the bearing from one lighthouse to another</td><td><select aria-label="analyses 5"><option value="">Choose</option><option value="area">Area</option><option value="shape">Shape</option><option value="distance">Distance</option><option value="direction">Direction</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<p>One practical case deserves a closer look. UTM divides the world into 60 zones, each six degrees of longitude wide. The zone number comes from the longitude. Illinois straddles two zones, with the line at 90 degrees west, so a single UTM zone suits a local analysis but is an awkward choice for a statewide one.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>WGS 84 UTM zones have EPSG codes that follow a pattern: 32600 plus the zone number in the northern hemisphere, and 32700 plus the zone number in the southern. The zone is already calculated for you. Finish <code>utm_epsg</code> so it returns the right code.</p>
+<div class="cell" data-id="c3" data-check="chk-c3">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="8" aria-label="Python code, cell c3">
+def utm_epsg(lon, lat):
+    """Return the EPSG code of the WGS 84 UTM zone that contains a point."""
+    zone = int((lon + 180) // 6) + 1
+    # TODO: return 32600 + zone in the northern hemisphere, 32700 + zone in the southern
+    return None
+
+print(utm_epsg(-88.23, 40.10))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>The northern hemisphere has latitude at or above zero. Test <code>lat &gt;= 0</code>, return one code, and return the other otherwise.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c3">def utm_epsg(lon, lat):
+    """Return the EPSG code of the WGS 84 UTM zone that contains a point."""
+    zone = int((lon + 180) // 6) + 1
+    if lat &gt;= 0:
+        return 32600 + zone
+    return 32700 + zone
+
+print(utm_epsg(-88.23, 40.10))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c3">
+tests = [((-88.23, 40.10), 32616), ((-149.9, 61.2), 32606), ((151.2, -33.9), 32756), ((-91.5, 39.8), 32615)]
+for args, expected in tests:
+    try:
+        got = utm_epsg(*args)
+    except Exception as e:
+        print("fix: the function raised an error: " + str(e))
+        continue
+    if got == expected:
+        print("ok: " + repr(args) + " gives " + str(expected) + ".")
+    else:
+        print("fix: " + repr(args) + " should give " + str(expected) + " but gave " + repr(got) + ".")
+</script>
+
+<p>For your written overview, choose a projection for this analysis: <em>compare forest cover across all Illinois counties</em>. Name the property that decides your choice, and say why a single UTM zone would not be your first pick.</p>
+
+<h2><span>4. Why two layers fail to align</span></h2>
+<p>When two layers do not line up, the cause is almost always one of three things. The CRS may be missing. The CRS may be recorded wrongly. Or the layers may be correct and simply in different systems. The remedy differs. <strong>Defining</strong> a CRS only attaches a label, and it is right only when the numbers already are in that system. <strong>Reprojection</strong> transforms the numbers from one CRS to another. Using one when you need the other is the classic mistake.</p>
+<p>The cell below shows the mistake. It reprojects Champaign to Web Mercator correctly, then shows what happens when the label is changed but the numbers are not.</p>
+<div class="cell" data-id="c4a">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="21" aria-label="Python code, cell c4a">
+import math
+
+R = 6378137.0   # Web Mercator uses the WGS 84 equatorial radius, in meters
+
+def to_web_mercator(lon, lat):
+    """Reproject a longitude, latitude pair (degrees) to Web Mercator (meters)."""
+    x = R * math.radians(lon)
+    y = R * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+    return x, y
+
+def from_web_mercator(x, y):
+    """Reproject Web Mercator meters back to longitude, latitude (degrees)."""
+    lon = math.degrees(x / R)
+    lat = math.degrees(2 * math.atan(math.exp(y / R)) - math.pi / 2)
+    return lon, lat
+
+champaign = (-88.2272, 40.1020)
+print("Reprojected correctly:", [round(v) for v in to_web_mercator(*champaign)])
+print("Label changed, numbers not:", champaign)
+print("Where those numbers land if read as meters:", [round(v, 5) for v in from_web_mercator(*champaign)])
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The last line is a point about 100 meters from longitude 0, latitude 0, which is open ocean in the Gulf of Guinea. A layer that was relabeled instead of reprojected ends up there, next to nothing it belongs with.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>For each situation, choose the first fix.</p>
+<div class="widget" data-kind="selects" data-label="situations">
+  <table>
+    <thead><tr><th>Situation</th><th>First fix</th></tr></thead>
+    <tbody>
+      <tr data-answer="define" data-why="The numbers are already latitude and longitude in WGS 84. They only lack a label, so define EPSG:4326. Reprojecting a layer with no label would fail or guess."><td>A layer has no CRS recorded. Its x values run from -88.3 to -88.1, its y values from 40.0 to 40.2, and its documentation says the points came from a GPS unit set to WGS 84.</td><td><select aria-label="situations 1"><option value="">Choose</option><option value="define">Define the CRS</option><option value="reproject">Reproject</option><option value="neither">Neither, look elsewhere</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="reproject" data-why="Both labels are right, so the numbers differ. Reproject one layer into the CRS of the other."><td>Layer A is recorded as EPSG:4326 and layer B as EPSG:32616. Both labels are correct, and the layers do not line up in your software.</td><td><select aria-label="situations 2"><option value="">Choose</option><option value="define">Define the CRS</option><option value="reproject">Reproject</option><option value="neither">Neither, look elsewhere</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="neither" data-why="The CRS labels agree, so no CRS change will move anything. Look at the data itself, such as georeferencing or a mistyped coordinate."><td>Both layers are EPSG:32616, but one layer's points sit about 2 km north of the roads they belong to.</td><td><select aria-label="situations 3"><option value="">Choose</option><option value="define">Define the CRS</option><option value="reproject">Reproject</option><option value="neither">Neither, look elsewhere</option></select><div class="fb"></div></td></tr>
+      <tr data-answer="define" data-why="The label is wrong. Those numbers are degrees, so correct the label to EPSG:4326. Reprojecting from a wrong label would scatter the points."><td>A layer is labeled EPSG:3857, but its x values run from -88.3 to -88.1.</td><td><select aria-label="situations 4"><option value="">Choose</option><option value="define">Define the CRS</option><option value="reproject">Reproject</option><option value="neither">Neither, look elsewhere</option></select><div class="fb"></div></td></tr>
+    </tbody>
+  </table>
+  <button type="button" class="check">Check my choices</button>
+  <div class="fb summary-line"></div>
+</div>
+</div>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Turn that reasoning into a function. It receives the CRS recorded for a layer (or <code>None</code>), the CRS the numbers really are in, and the CRS you want. Finish it so it returns the first step to take.</p>
+<div class="cell" data-id="c4b" data-check="chk-c4b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="15" aria-label="Python code, cell c4b">
+def fix_for(label, numbers_are, target):
+    """Say what to do first with one layer.
+
+    label: the CRS recorded for the layer, or None
+    numbers_are: the CRS the coordinate values really are in
+    target: the CRS you want for your analysis
+    """
+    # TODO: handle three cases, in this order:
+    # 1. no label, or a label that differs from numbers_are -&gt; "define " + numbers_are
+    # 2. the label is right but differs from target -&gt; "reproject to " + target
+    # 3. otherwise -&gt; "nothing"
+    return "nothing"
+
+print(fix_for(None, "EPSG:4326", "EPSG:32616"))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Write two <code>if</code> statements, each with its own <code>return</code>, and leave <code>return "nothing"</code> at the end. The first test is <code>label is None or label != numbers_are</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c4b">def fix_for(label, numbers_are, target):
+    """Say what to do first with one layer."""
+    if label is None or label != numbers_are:
+        return "define " + numbers_are
+    if label != target:
+        return "reproject to " + target
+    return "nothing"
+
+print(fix_for(None, "EPSG:4326", "EPSG:32616"))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c4b">
+tests = [
+    ((None, "EPSG:4326", "EPSG:32616"), "define EPSG:4326"),
+    (("EPSG:3857", "EPSG:4326", "EPSG:32616"), "define EPSG:4326"),
+    (("EPSG:4326", "EPSG:4326", "EPSG:32616"), "reproject to EPSG:32616"),
+    (("EPSG:32616", "EPSG:32616", "EPSG:32616"), "nothing"),
+]
+for args, expected in tests:
+    try:
+        got = fix_for(*args)
+    except Exception as e:
+        print("fix: the function raised an error: " + str(e))
+        continue
+    if got == expected:
+        print("ok: " + repr(args) + " gives " + repr(expected) + ".")
+    else:
+        print("fix: " + repr(args) + " should give " + repr(expected) + " but gave " + repr(got) + ".")
+</script>
+
+<p>For your written overview, describe in three sentences how you would diagnose two layers that do not align. Name the first thing you would check and why.</p>
+
+<h2><span>5. Cleaning a table before you join it</span></h2>
+<p>Attribute tables arrive messy, and two kinds of mess break joins. The first is the <strong>join key</strong>, the column whose shared values link rows in two tables. Keys must match exactly, so a stray space, a different case, or a lost leading zero turns a match into a miss. The second is the <strong>null value</strong>, an entry that records no data. Files often write nulls as words or symbols, such as <code>--</code> or <code>Ice</code>, which a program reads as text, not as missing.</p>
+<p>The tables below are invented stream gauge records. Site numbers are eight characters long and begin with zeros, and some readings carry missing-data codes. Run the cell and notice how many readings hold a key that matches a site as written.</p>
+<div class="cell" data-id="c5a">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="20" aria-label="Python code, cell c5a">
+MISSING = {"", "--", "Ice", "Eqp", "NA"}   # entries that record no measurement
+
+sites = [
+    {"site_no": "04010020", "name": "Mill Creek"},
+    {"site_no": "04010035", "name": "Cedar Branch"},
+    {"site_no": "04010120", "name": "Oak River"},
+]
+
+readings = [
+    {"site_no": "4010020",   "stage_ft": "2.41"},
+    {"site_no": "04010035",  "stage_ft": "Ice"},
+    {"site_no": " 04010120", "stage_ft": "3.07"},
+    {"site_no": "4010120",   "stage_ft": "--"},
+    {"site_no": "04010999",  "stage_ft": "1.88"},
+]
+
+site_keys = {s["site_no"] for s in sites}
+print("Readings whose key matches a site as written:", sum(r["site_no"] in site_keys for r in readings), "of", len(readings))
+print("What int() does to a key:", int("04010020"))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+
+<p>The leading zero vanished when the key became a number. That is how spreadsheets and careless code ruin identifiers. Treat keys as text, always. Now repair the two kinds of mess one at a time.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>clean_key</code> so it removes stray spaces and pads the key with zeros on the left to eight characters. Text has a method for each job.</p>
+<div class="cell" data-id="c5b" data-check="chk-c5b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="7" aria-label="Python code, cell c5b">
+def clean_key(raw):
+    """Return a site number as an eight-character string."""
+    # TODO: remove spaces from both ends, then pad on the left with zeros to eight characters
+    return raw
+
+print(clean_key(" 4010120"), clean_key("04010035"))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>The text methods are <code>strip()</code> and <code>zfill(8)</code>. Chain them: <code>raw.strip().zfill(8)</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5b">def clean_key(raw):
+    """Return a site number as an eight-character string."""
+    return raw.strip().zfill(8)
+
+print(clean_key(" 4010120"), clean_key("04010035"))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5b">
+tests = [(" 4010020", "04010020"), ("04010035", "04010035"), ("4010120 ", "04010120"), ("  12", "00000012")]
+for raw, expected in tests:
+    try:
+        got = clean_key(raw)
+    except Exception as e:
+        print("fix: the function raised an error: " + str(e))
+        continue
+    if got == expected:
+        print("ok: " + repr(raw) + " becomes " + repr(expected) + ".")
+    else:
+        print("fix: " + repr(raw) + " should become " + repr(expected) + " but gave " + repr(got) + ".")
+</script>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>clean_stage</code> so it returns <code>None</code> for a missing-data code and a number for a real measurement. <code>MISSING</code> comes from the earlier cell.</p>
+<div class="cell" data-id="c5c" data-check="chk-c5c">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="8" aria-label="Python code, cell c5c">
+def clean_stage(raw):
+    """Return the stage as a float, or None if the entry records no measurement."""
+    text = raw.strip()
+    # TODO: if text is one of the MISSING codes, return None; otherwise return float(text)
+    return text
+
+print(clean_stage("2.41"), clean_stage("Ice"), clean_stage("--"))
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Test <code>text in MISSING</code>. A blank entry becomes an empty string after <code>strip()</code>, and the empty string is in the set.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c5c">def clean_stage(raw):
+    """Return the stage as a float, or None if the entry records no measurement."""
+    text = raw.strip()
+    if text in MISSING:
+        return None
+    return float(text)
+
+print(clean_stage("2.41"), clean_stage("Ice"), clean_stage("--"))</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c5c">
+tests = [("2.41", 2.41), ("Ice", None), ("--", None), ("  ", None), (" 3.07 ", 3.07), ("Eqp", None)]
+for raw, expected in tests:
+    try:
+        got = clean_stage(raw)
+    except Exception as e:
+        print("fix: the function raised an error on " + repr(raw) + ": " + str(e))
+        continue
+    if got == expected and type(got) == type(expected):
+        print("ok: " + repr(raw) + " gives " + repr(expected) + ".")
+    else:
+        print("fix: " + repr(raw) + " should give " + repr(expected) + " but gave " + repr(got) + ".")
+</script>
+
+<h2><span>6. Make the cleaning repeatable</span></h2>
+<p>Cleaning that nobody recorded is cleaning nobody can repeat. A reader of your analysis should be able to see what you changed and how many rows it touched. The simplest habit is a <em>log</em>: the cleaning function counts what it changes and returns that count with the cleaned rows. The log lines then go straight into your notebook as documentation.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>clean_readings</code>. Count a fixed key when the cleaned key differs from the original, and count a null when the cleaned stage is <code>None</code>. This cell uses <code>clean_key</code> and <code>clean_stage</code> from Section 5.</p>
+<div class="cell" data-id="c6" data-check="chk-c6">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="21" aria-label="Python code, cell c6">
+def clean_readings(rows):
+    """Clean the key and the stage in every row. Return the rows and a log."""
+    cleaned = []
+    keys_fixed = 0
+    nulls_found = 0
+    for row in rows:
+        key = clean_key(row["site_no"])
+        stage = clean_stage(row["stage_ft"])
+        # TODO: add 1 to keys_fixed when key differs from row["site_no"]
+        # TODO: add 1 to nulls_found when stage is None
+        cleaned.append({"site_no": key, "stage_ft": stage})
+    log = [
+        f"Padded or trimmed {keys_fixed} site numbers to 8 characters",
+        f"Set {nulls_found} missing-data codes to None",
+    ]
+    return cleaned, log
+
+clean_rows, log = clean_readings(readings)
+for line in log:
+    print(line)
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Each count needs its own <code>if</code>. For keys: <code>if key != row["site_no"]:</code> then <code>keys_fixed += 1</code>. For nulls: <code>if stage is None:</code> then <code>nulls_found += 1</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c6">def clean_readings(rows):
+    """Clean the key and the stage in every row. Return the rows and a log."""
+    cleaned = []
+    keys_fixed = 0
+    nulls_found = 0
+    for row in rows:
+        key = clean_key(row["site_no"])
+        stage = clean_stage(row["stage_ft"])
+        if key != row["site_no"]:
+            keys_fixed += 1
+        if stage is None:
+            nulls_found += 1
+        cleaned.append({"site_no": key, "stage_ft": stage})
+    log = [
+        f"Padded or trimmed {keys_fixed} site numbers to 8 characters",
+        f"Set {nulls_found} missing-data codes to None",
+    ]
+    return cleaned, log
+
+clean_rows, log = clean_readings(readings)
+for line in log:
+    print(line)</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c6">
+sample = [
+    {"site_no": "1", "stage_ft": "1.0"},
+    {"site_no": "00000002", "stage_ft": "Ice"},
+    {"site_no": " 3", "stage_ft": "--"},
+]
+try:
+    rows, lines = clean_readings(sample)
+    want = ["Padded or trimmed 2 site numbers to 8 characters", "Set 2 missing-data codes to None"]
+    if lines == want:
+        print("ok: both counts are right.")
+    else:
+        print("fix: expected " + repr(want) + " but got " + repr(lines) + ".")
+    if [r["site_no"] for r in rows] == ["00000001", "00000002", "00000003"]:
+        print("ok: the cleaned keys are right.")
+    else:
+        print("fix: the cleaned keys should be 00000001, 00000002, 00000003.")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<p>Now join. A join attaches the attributes of one table to the rows of another through the key. Rows that find no partner are as important as rows that do, because an unmatched key is a fact about your data. The function below returns the matches and the keys that found no partner. Finish it by recording the unmatched keys, then compare the join on the raw readings with the join on your cleaned ones.</p>
+<div class="own">
+  <h3>On Your Own</h3>
+  <p>Finish <code>join_tables</code> so that <code>unmatched</code> collects the key of every right-hand row that finds no site. Then read the two printed lines.</p>
+<div class="cell" data-id="c6b" data-check="chk-c6b">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="18" aria-label="Python code, cell c6b">
+def join_tables(left, right, key):
+    """Attach each left row's attributes to the right rows that share its key."""
+    lookup = {row[key]: row for row in left}
+    matched = []
+    unmatched = []
+    for row in right:
+        site = lookup.get(row[key])
+        if site is None:
+            # TODO: record the unmatched key
+            continue
+        matched.append({**site, **row})
+    return matched, unmatched
+
+raw_matched, raw_unmatched = join_tables(sites, readings, "site_no")
+print("Raw keys:     ", len(raw_matched), "matched,", len(raw_unmatched), "unmatched")
+clean_matched, clean_unmatched = join_tables(sites, clean_rows, "site_no")
+print("Cleaned keys: ", len(clean_matched), "matched,", len(clean_unmatched), "unmatched", clean_unmatched)
+</textarea></div>
+  <div class="buttons"><button type="button" class="run">Run</button><button type="button" class="checkbtn">Check my work</button><button type="button" class="reset">Reset</button></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+  <div class="checkout" aria-live="polite"></div>
+</div>
+  <details><summary>Hint</summary><p>Inside the <code>if site is None:</code> block, add <code>unmatched.append(row[key])</code> before the <code>continue</code>.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="c6b">def join_tables(left, right, key):
+    """Attach each left row's attributes to the right rows that share its key."""
+    lookup = {row[key]: row for row in left}
+    matched = []
+    unmatched = []
+    for row in right:
+        site = lookup.get(row[key])
+        if site is None:
+            unmatched.append(row[key])
+            continue
+        matched.append({**site, **row})
+    return matched, unmatched
+
+raw_matched, raw_unmatched = join_tables(sites, readings, "site_no")
+print("Raw keys:     ", len(raw_matched), "matched,", len(raw_unmatched), "unmatched")
+clean_matched, clean_unmatched = join_tables(sites, clean_rows, "site_no")
+print("Cleaned keys: ", len(clean_matched), "matched,", len(clean_unmatched), "unmatched", clean_unmatched)</pre></details>
+</div>
+
+<script type="text/x-python" id="chk-c6b">
+left = [{"k": "a", "x": 1}, {"k": "b", "x": 2}]
+right = [{"k": "a", "y": 10}, {"k": "c", "y": 30}, {"k": "d", "y": 40}]
+try:
+    m, u = join_tables(left, right, "k")
+    if len(m) == 1 and m[0] == {"k": "a", "x": 1, "y": 10}:
+        print("ok: the matching row carries attributes from both tables.")
+    else:
+        print("fix: expected one matched row combining both tables, got " + repr(m) + ".")
+    if u == ["c", "d"]:
+        print("ok: the unmatched keys are ['c', 'd'].")
+    else:
+        print("fix: expected unmatched ['c', 'd'] but got " + repr(u) + ".")
+except Exception as e:
+    print("fix: the function raised an error: " + str(e))
+</script>
+
+<h2><span>7. Restart and run all, then check the answer</span></h2>
+<p>Last week's test was whether a notebook reruns. A notebook can pass that test and still be wrong, because two identical runs can both give the same bad answer. The four cells below form a small notebook. Press <strong>Restart and run all, twice</strong> and read what comes back. The run will succeed and the two runs will agree. Then read the check below the result, and repair the notebook until the check passes too.</p>
+<div class="finalgroup" data-check="chk-final">
+<div class="cell" data-id="final1" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="24" aria-label="Python code, cell final1">
+MISSING = {"", "--", "Ice", "Eqp", "NA"}
+
+sites = [
+    {"site_no": "04010020", "name": "Mill Creek"},
+    {"site_no": "04010035", "name": "Cedar Branch"},
+    {"site_no": "04010120", "name": "Oak River"},
+]
+readings = [
+    {"site_no": "4010020",   "stage_ft": "2.41"},
+    {"site_no": "04010035",  "stage_ft": "Ice"},
+    {"site_no": " 04010120", "stage_ft": "3.07"},
+    {"site_no": "4010120",   "stage_ft": "--"},
+    {"site_no": "04010999",  "stage_ft": "1.88"},
+]
+
+def clean_key(raw):
+    return raw.strip().zfill(8)
+
+def clean_stage(raw):
+    text = raw.strip()
+    return None if text in MISSING else float(text)
+
+def join_tables(left, right, key):
+    lookup = {row[key]: row for row in left}
+    matched, unmatched = [], []
+    for row in right:
+        site = lookup.get(row[key])
+        if site is None:
+            unmatched.append(row[key])
+        else:
+            matched.append({**site, **row})
+    return matched, unmatched
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="cell" data-id="final2" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="5" aria-label="Python code, cell final2">
+# Join the readings to the sites
+matched, unmatched = join_tables(sites, readings, "site_no")
+print("Matched:", len(matched))
+print("Unmatched keys:", unmatched)
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="cell" data-id="final3" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="7" aria-label="Python code, cell final3">
+# Clean the readings
+clean_rows = [
+    {"site_no": clean_key(r["site_no"]), "stage_ft": clean_stage(r["stage_ft"])}
+    for r in readings
+]
+print("Cleaned rows:", len(clean_rows))
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="cell" data-id="final4" data-group="final">
+  <div class="row"><div class="gutter in-label">In [ ]:</div>
+<textarea rows="4" aria-label="Python code, cell final4">
+# Report
+print(f"Matched {len(matched)} of {len(clean_rows)} readings")
+print("Readings with a measurement:", sum(1 for r in clean_rows if r["stage_ft"] is not None))
+</textarea></div>
+  <pre class="out empty" aria-live="polite">Output appears here.</pre>
+</div>
+<div class="buttons" style="margin-left:0">
+  <button type="button" class="run run-all">Restart and run all, twice</button>
+  <button type="button" class="reset reset-all">Reset all four cells</button>
+</div>
+<div class="checkout group-result" style="margin-left:0" aria-live="polite"></div>
+</div>
+<script type="text/x-python" id="chk-final">
+try:
+    if len(matched) == 4:
+        print("ok: four readings matched a site.")
+    else:
+        print("fix: expected 4 matched readings but found " + str(len(matched)) + ". Check which table the join used.")
+    if unmatched == ["04010999"]:
+        print("ok: the only unmatched key is 04010999, a site that is not in the site table.")
+    else:
+        print("fix: expected the unmatched keys to be ['04010999'] but found " + repr(unmatched) + ".")
+except NameError as e:
+    print("fix: a name is missing: " + str(e))
+</script>
+
+<div class="own">
+  <h3>On Your Own</h3>
+  <ol>
+    <li>Press the button. Both runs agree, yet the check fails. Which number in the report is wrong, and why?</li>
+    <li>Repair the notebook so the check passes. You may edit any cell and change the order of the steps. Keep the cells in four boxes, but move code between them as you need.</li>
+    <li>Add one comment that tells a new reader why the keys are cleaned before the join.</li>
+  </ol>
+  <details><summary>Hint</summary><p>The join in cell 2 uses <code>readings</code>, the raw table. The cleaned table is built in cell 3, after the join has already run. The cleaning has to come first, and the join has to use its result.</p></details>
+  <details><summary>One possible answer</summary>
+<pre class="answer" data-for="final">Cell 2: move the cleaning step here (the clean_rows list from cell 3).
+Cell 3: join the cleaned table:
+matched, unmatched = join_tables(sites, clean_rows, "site_no")
+Cell 4 can stay as it is.</pre></details>
+</div>
+
+<p>For your written overview, list in order the cleaning and joining steps you took, so that another person could repeat them. Include how many rows each step changed.</p>
+
+<h2><span>Why this matters for next week</span></h2>
+<p>Next week you begin exploring data in earnest. Exploration only means something once layers share a coordinate system and tables join on clean keys. A summary built on a broken join looks no different from one built on a good join, which is why you will keep a log of what you changed.</p>
+<h2><span>Reflection prompts for your written overview</span></h2>
+<p>Your lab submission is a short written overview with a reflection on your practice and learning. These prompts may help you start.</p>
+<ul>
+  <li>Of the three causes of misalignment, which would be hardest for you to notice in a real project, and what would you check first?</li>
+  <li>When you chose a projection, what property did you protect and what did you give up?</li>
+  <li>Where did your cleaning log surprise you? What did it show that a quick look at the table would have missed?</li>
+</ul>
+<h2><span>If something goes wrong</span></h2>
+<ul>
+  <li><strong>NameError.</strong> A cell needs a function or variable from an earlier cell. Run the earlier cells again, in order. Sections 5, 6 and 7 build on each other.</li>
+  <li><strong>Python will not load.</strong> The page downloads Python from a public network the first time. Check your connection and try again. Some campus or home networks block the download.</li>
+  <li><strong>Your edits vanished.</strong> They are not saved. Copy any code you want to keep into your own notebook before you leave the page.</li>
+</ul>
+<footer>
+  <p>Python runs in your browser through <a href="https://pyodide.org/" target="_blank" rel="noopener">Pyodide</a>. All data in this lab are invented. Next week: Exploratory Data Analysis.</p>
+</footer>
+
+</main>
+
+<script type="text/js-worker" id="worker-src">
+var py = null, ns = null, buf = '';
+function append(line) { buf += line + '\n'; }
+function newNamespace() {
+  if (ns) { try { ns.destroy(); } catch (e) {} }
+  ns = py.runPython('dict()');
+  ns.set('__name__', '__main__');
+}
+function tidy(err) {
+  var msg = String(err);
+  var i = msg.indexOf('File "<exec>"');
+  if (i > 0) { msg = 'Traceback (most recent call last):\n  ' + msg.slice(i); }
+  return msg.trim();
+}
+async function execute(code) {
+  var result;
+  try {
+    result = await py.runPythonAsync(code, { globals: ns });
+    if (result !== undefined && result !== null) {
+      if (typeof result === 'boolean') { append(result ? 'True' : 'False'); }
+      else { append(String(result)); }
+    }
+    return '';
+  } catch (err) {
+    return tidy(err);
+  } finally {
+    if (result && typeof result.destroy === 'function') { result.destroy(); }
+  }
+}
+onmessage = async function (e) {
+  var d = e.data;
+  if (d.type === 'init') {
+    try {
+      importScripts(d.base + 'pyodide.js');
+      py = await loadPyodide({ indexURL: d.base });
+      py.setStdout({ batched: append });
+      py.setStderr({ batched: append });
+      newNamespace();
+      postMessage({ type: 'ready' });
+    } catch (err) { postMessage({ type: 'initError', error: String(err) }); }
+    return;
+  }
+  buf = '';
+  if (d.type === 'load') {
+    try { await py.loadPackagesFromImports(d.code); postMessage({ id: d.id, output: '', error: '' }); }
+    catch (err) { postMessage({ id: d.id, output: '', error: tidy(err) }); }
+  } else if (d.type === 'reset') {
+    newNamespace();
+    postMessage({ id: d.id, output: '', error: '' });
+  } else if (d.type === 'run') {
+    var e1 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e1 });
+  } else if (d.type === 'check') {
+    ns.set('_student_code', d.student);
+    var e2 = await execute(d.code);
+    postMessage({ id: d.id, output: buf.replace(/\n$/, ''), error: e2 });
+  } else if (d.type === 'vars') {
+    var listing = '';
+    try {
+      listing = py.runPython(
+        "import types\n" +
+        "'\\n'.join(k + '  (' + type(v).__name__ + ')  ' + repr(v)[:60] for k, v in sorted(globals().items()) if not k.startswith('_') and not isinstance(v, types.ModuleType))",
+        { globals: ns });
+    } catch (err) { listing = tidy(err); }
+    postMessage({ id: d.id, output: listing, error: '' });
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+  var worker = null, ready = false, starting = null, busy = false;
+  var msgId = 0, handlers = {}, execCount = 0;
+  var stateEl = document.getElementById('kernel-state');
+  var countEl = document.getElementById('run-count');
+
+  function setState(text, cls) { stateEl.textContent = text; stateEl.className = 'state ' + (cls || ''); }
+  function setBusy(on) {
+    busy = on;
+    var all = document.querySelectorAll('button.run, button.checkbtn, #btn-restart, #btn-vars');
+    for (var i = 0; i < all.length; i++) { all[i].disabled = on; }
+  }
+  function killWorker() {
+    if (worker) { worker.terminate(); }
+    worker = null; ready = false; starting = null;
+  }
+
+  function ensureKernel() {
+    if (ready) { return Promise.resolve(true); }
+    if (starting) { return starting; }
+    setState('starting Python (first run only)', 'busy');
+    starting = new Promise(function (resolve) {
+      var src = document.getElementById('worker-src').textContent;
+      var url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      var w;
+      try { w = new Worker(url); } catch (err) {
+        setState('could not start', 'err'); starting = null; resolve(false); return;
+      }
+      worker = w;
+      URL.revokeObjectURL(url);
+      var timer = setTimeout(function () {
+        killWorker(); setState('Python did not load', 'err'); resolve(false);
+      }, 120000);
+      w.onmessage = function (e) {
+        var d = e.data;
+        if (d.type === 'ready') { clearTimeout(timer); ready = true; starting = null; setState('idle'); resolve(true); }
+        else if (d.type === 'initError') { clearTimeout(timer); killWorker(); setState('Python could not load', 'err'); resolve(false); }
+        else if (d.id && handlers[d.id]) { handlers[d.id](d); }
+      };
+      w.onerror = function () { clearTimeout(timer); killWorker(); setState('could not start', 'err'); resolve(false); };
+      w.postMessage({ type: 'init', base: BASE });
+    });
+    return starting;
+  }
+
+  function send(msg, limitMs) {
+    return new Promise(function (resolve) {
+      var id = ++msgId;
+      msg.id = id;
+      var t = setTimeout(function () {
+        delete handlers[id];
+        killWorker();
+        setState('restarted after a timeout', 'err');
+        resetLabels();
+        resolve({ output: '', error: 'This cell ran for more than ' + (limitMs / 1000) + ' seconds, so the kernel was restarted. Look for a loop that never ends. Variables from earlier cells are gone.', killed: true });
+      }, limitMs);
+      handlers[id] = function (d) { clearTimeout(t); delete handlers[id]; resolve(d); };
+      worker.postMessage(msg);
+    });
+  }
+
+  var NOLOAD = 'Python could not load. Check your internet connection, then run the cell again.';
+
+  function runCode(code) {
+    return ensureKernel().then(function (ok) {
+      if (!ok) { return { output: '', error: NOLOAD, killed: true }; }
+      setState('running', 'busy');
+      var needsLoad = /^\s*(import|from)\s/m.test(code);
+      var first = needsLoad ? send({ type: 'load', code: code }, 120000) : Promise.resolve({});
+      return first.then(function (l) {
+        if (l.killed) { return l; }
+        return send({ type: 'run', code: code }, 15000);
+      }).then(function (res) {
+        if (ready) { setState('idle'); }
+        return res;
+      });
+    });
+  }
+
+  function resetLabels() {
+    execCount = 0; countEl.textContent = '0';
+    var labels = document.querySelectorAll('.in-label');
+    for (var i = 0; i < labels.length; i++) { labels[i].textContent = 'In [ ]:'; }
+  }
+
+  function showOutput(cell, res) {
+    var out = cell.querySelector('.out');
+    var text = res.output || '';
+    if (res.error) { text += (text ? '\n' : '') + res.error; }
+    if (!text) { text = '(No output. Use print() to display a value.)'; }
+    out.textContent = text;
+    out.className = 'out' + (res.error ? ' err' : '');
+  }
+
+  function numberCell(cell) {
+    execCount++;
+    countEl.textContent = String(execCount);
+    cell.querySelector('.in-label').textContent = 'In [' + execCount + ']:';
+  }
+
+  function runCell(cell, withCheck) {
+    if (busy) { return; }
+    setBusy(true);
+    var ta = cell.querySelector('textarea');
+    var out = cell.querySelector('.out');
+    var chk = cell.querySelector('.checkout');
+    out.textContent = 'Running...'; out.className = 'out empty';
+    if (chk) { chk.textContent = ''; }
+    var code = ta.value;
+    runCode(code).then(function (res) {
+      if (!res.killed || res.output) { numberCell(cell); }
+      showOutput(cell, res);
+      if (withCheck && !res.error && chk) {
+        var src = document.getElementById(cell.getAttribute('data-check')).textContent;
+        return send({ type: 'check', code: src, student: code }, 15000).then(function (cr) {
+          chk.textContent = 'Check\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+        });
+      } else if (withCheck && res.error && chk) {
+        chk.textContent = 'Check\nRun your code without errors first, then check it again.';
+      }
+    }).then(function () { setBusy(false); }, function () { setBusy(false); });
+  }
+
+  /* wire up cells */
+  var cells = document.querySelectorAll('.cell');
+  Array.prototype.forEach.call(cells, function (cell) {
+    var ta = cell.querySelector('textarea');
+    ta.setAttribute('spellcheck', 'false');
+    ta.setAttribute('autocapitalize', 'off');
+    ta.dataset.start = ta.value;
+    var lines = ta.value.split('\n').length;
+    ta.rows = Math.max(2, Math.min(24, lines));
+    var releaseTab = false;
+    ta.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { releaseTab = true; return; }
+      if (e.key === 'Tab' && !e.shiftKey) {
+        if (releaseTab) { releaseTab = false; return; }
+        e.preventDefault();
+        ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
+        return;
+      }
+      releaseTab = false;
+      if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!cell.getAttribute('data-group')) { runCell(cell, false); }
+      }
+    });
+    var run = cell.querySelector('button.run');
+    if (run) { run.addEventListener('click', function () { runCell(cell, false); }); }
+    var chk = cell.querySelector('button.checkbtn');
+    if (chk) { chk.addEventListener('click', function () { runCell(cell, true); }); }
+    var reset = cell.querySelector('button.reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out');
+        out.textContent = 'Output appears here.'; out.className = 'out empty';
+        var c = cell.querySelector('.checkout'); if (c) { c.textContent = ''; }
+      });
+    }
+  });
+
+  /* kernel bar */
+  document.getElementById('btn-restart').addEventListener('click', function () {
+    if (busy) { return; }
+    setBusy(true);
+    var done = function () { resetLabels(); setState(ready ? 'restarted, idle' : 'not started'); setBusy(false); };
+    if (!ready) { done(); return; }
+    send({ type: 'reset' }, 15000).then(done, done);
+  });
+  document.getElementById('btn-vars').addEventListener('click', function () {
+    var box = document.getElementById('vars-out');
+    if (!box.hidden) { box.hidden = true; return; }
+    if (!ready) { box.textContent = 'The kernel has not started yet. Run a cell first.'; box.hidden = false; return; }
+    if (busy) { return; }
+    setBusy(true);
+    send({ type: 'vars' }, 15000).then(function (d) {
+      box.textContent = d.output ? d.output : '(The kernel holds no variables.)';
+      box.hidden = false; setBusy(false);
+    });
+  });
+
+  /* run-all-twice groups */
+  function firstLine(text) { var p = String(text).trim().split('\n'); return p[p.length - 1]; }
+  Array.prototype.forEach.call(document.querySelectorAll('.finalgroup'), function (g) {
+    var gcells = Array.prototype.slice.call(g.querySelectorAll('.cell[data-group]'));
+    var result = g.querySelector('.group-result');
+    var checkId = g.getAttribute('data-check');
+    function onePass() {
+      var outputs = [];
+      return send({ type: 'reset' }, 15000).then(function () {
+        var chain = Promise.resolve({ stopped: false });
+        gcells.forEach(function (cell, idx) {
+          chain = chain.then(function (state) {
+            if (state.stopped) { return state; }
+            return runCode(cell.querySelector('textarea').value).then(function (res) {
+              numberCell(cell); showOutput(cell, res);
+              outputs.push(res.output || '');
+              if (res.error) { return { stopped: true, at: idx + 1, error: res.error }; }
+              return state;
+            });
+          });
+        });
+        return chain.then(function (state) { state.text = outputs.join('\n--\n'); return state; });
+      });
+    }
+    g.querySelector('.run-all').addEventListener('click', function () {
+      if (busy) { return; }
+      setBusy(true);
+      result.textContent = 'Running...';
+      ensureKernel().then(function (ok) {
+        if (!ok) { result.textContent = NOLOAD; return; }
+        resetLabels();
+        return onePass().then(function (first) {
+          if (first.stopped) {
+            result.textContent = 'The run stopped at cell ' + first.at + ' of ' + gcells.length + '.\n' + firstLine(first.error) + '\nA person who restarts the kernel and runs from the top would see the same stop.';
+            return;
+          }
+          return onePass().then(function (second) {
+            if (second.stopped) { result.textContent = 'The second run stopped at cell ' + second.at + '.\n' + firstLine(second.error); return; }
+            var msg;
+            if (first.text === second.text) {
+              msg = 'Both fresh runs printed identical output, with no errors. Another person running this notebook from the top should get the same result.';
+            } else {
+              msg = 'The two fresh runs printed different output. Nothing crashed, but a reader could not match your numbers. Look for a step that uses random numbers without a seed.';
+            }
+            if (!checkId) { result.textContent = msg; return; }
+            var src = document.getElementById(checkId).textContent;
+            return send({ type: 'check', code: src, student: '' }, 15000).then(function (cr) {
+              result.textContent = msg + '\n\nCheck\n' + (cr.output || '') + (cr.error ? '\n' + cr.error : '');
+            });
+          });
+        });
+      }).then(function () { setBusy(false); }, function () { setBusy(false); });
+    });
+    g.querySelector('.reset-all').addEventListener('click', function () {
+      gcells.forEach(function (cell) {
+        var ta = cell.querySelector('textarea'); ta.value = ta.dataset.start;
+        var out = cell.querySelector('.out'); out.textContent = 'Output appears here.'; out.className = 'out empty';
+      });
+      result.textContent = '';
+    });
+  });
+
+  /* selection widgets and the audit widget */
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="selects"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var right = 0, answered = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var sel = row.querySelector('select'), fb = row.querySelector('.fb');
+        if (!sel.value) { fb.textContent = ''; fb.className = 'fb'; return; }
+        answered++;
+        var good = sel.value === row.getAttribute('data-answer');
+        if (good) { right++; }
+        fb.textContent = (good ? 'Yes. ' : 'Not quite. ') + row.getAttribute('data-why');
+        fb.className = 'fb ' + (good ? 'good' : 'bad');
+      });
+      var sum = w.querySelector('.summary-line');
+      if (answered < rows.length) { sum.textContent = 'Answer all ' + rows.length + ' ' + (w.getAttribute('data-label') || 'items') + ' first. You have answered ' + answered + '.'; }
+      else { sum.textContent = right + ' of ' + rows.length + ' match.'; }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.widget[data-kind="audit"]'), function (w) {
+    w.querySelector('button.check').addEventListener('click', function () {
+      var rows = w.querySelectorAll('tbody tr');
+      var caught = 0, extra = 0, failTotal = 0;
+      Array.prototype.forEach.call(rows, function (row) {
+        var box = row.querySelector('input'), fb = row.querySelector('.fb');
+        var fails = row.getAttribute('data-fail') === '1';
+        if (fails) { failTotal++; }
+        var why = row.getAttribute('data-why');
+        if (fails && box.checked) { caught++; fb.textContent = 'Correct. ' + why; fb.className = 'fb good'; }
+        else if (fails && !box.checked) { fb.textContent = 'You missed this one. ' + why; fb.className = 'fb bad'; }
+        else if (!fails && box.checked) { extra++; fb.textContent = 'This one is fine. ' + why; fb.className = 'fb bad'; }
+        else { fb.textContent = 'Correct to leave alone. ' + why; fb.className = 'fb good'; }
+      });
+      w.querySelector('.summary-line').textContent = 'You flagged ' + caught + ' of ' + failTotal + ' correct lines and ' + extra + ' line(s) that should have been left alone.';
+    });
+  });
+})();
+</script>
+</body>
+</html>
